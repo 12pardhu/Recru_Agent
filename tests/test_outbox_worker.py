@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from persistence.database import get_engine, session_scope
 from persistence.models import Base, OutboxEvent
-from workers.outbox import run_once
+from workers.outbox import claim_batch, renew_lease, run_once
 
 
 def _configure_db(tmp_path, monkeypatch):
@@ -55,3 +55,26 @@ def test_outbox_worker_rejects_unsafe_lease_durations():
         claim_batch(worker_id="worker", handlers={"test.noop": lambda event: None}, lease_seconds=0)
     with pytest.raises(ValueError):
         claim_batch(worker_id="worker", handlers={"test.noop": lambda event: None}, lease_seconds=3601)
+
+
+def test_outbox_worker_renews_only_the_current_owners_lease(tmp_path, monkeypatch):
+    import pytest
+    engine=_configure_db(tmp_path,monkeypatch)
+    with session_scope() as session:
+        session.add(OutboxEvent(aggregate_type="test",aggregate_id="lease-1",
+            event_type="test.long",payload={},idempotency_key="outbox-test-lease-renew"))
+    claimed=claim_batch(worker_id="lease-owner",handlers={"test.long":lambda event:None})
+    assert len(claimed)==1
+    event_id=claimed[0]["id"]
+    renewed=renew_lease(event_id,worker_id="lease-owner",lease_seconds=300)
+    assert renewed.tzinfo is not None
+    with session_scope() as session:
+        event=session.get(OutboxEvent,event_id)
+        assert event.locked_at is not None
+        assert event.worker_id=="lease-owner"
+        assert event.attempts==1
+    with pytest.raises(RuntimeError,match="no longer owned"):
+        renew_lease(event_id,worker_id="different-worker")
+    with pytest.raises(ValueError,match="lease_seconds"):
+        renew_lease(event_id,worker_id="lease-owner",lease_seconds=5)
+    engine.dispose(); get_engine.cache_clear()
