@@ -8,6 +8,9 @@ branch_labels = None
 depends_on = None
 
 def upgrade():
+    bind = op.get_bind()
+    if "placement_followups" in sa.inspect(bind).get_table_names():
+        return
     op.create_table(
         "placement_followups",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -32,6 +35,9 @@ def upgrade():
     op.create_index("ix_placement_followup_due_status", "placement_followups", ["status", "due_at"])
 
 def downgrade():
+    bind = op.get_bind()
+    if "placement_followups" not in sa.inspect(bind).get_table_names():
+        return
     op.drop_index("ix_placement_followup_due_status", table_name="placement_followups")
     op.drop_index("ix_placement_followups_status", table_name="placement_followups")
     op.drop_index("ix_placement_followups_due_at", table_name="placement_followups")
