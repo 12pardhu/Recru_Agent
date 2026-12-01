@@ -115,21 +115,22 @@ Acceptance: no submission without required consent, RTR and approval; no duplica
 
 ### M9 — Interviews
 Existing: interview workflow and timezone support.
-- [ ] Add calendar provider integration.
-- [ ] Add availability negotiation and timezone-safe scheduling.
-- [ ] Add reminders, reschedule and cancellation.
-- [ ] Add interviewer feedback capture.
-- [ ] Add DST and duplicate-event tests.
-Acceptance: calendar events and recruiting records stay synchronized; duplicate invitations are prevented.
+- [x] Add canonical PostgreSQL interview/event tables and authenticated schedule/list/detail/update/feedback APIs.
+- [x] Add IANA timezone conversion, UTC storage, DST gap/overlap rejection and duplicate submission/round protection.
+- [x] Add candidate confirmation, cancellation/reschedule states and evidence-backed interviewer feedback.
+- [ ] Add Google/Microsoft calendar provider integration and webhook reconciliation.
+- [ ] Add candidate/interviewer availability negotiation and reminders.
+Acceptance: calendar events and recruiting records stay synchronized; duplicate invitations are prevented. [Current implementation](M9_INTERVIEWS.md).
 
 ### M10 — Placement
 Existing: pipeline, offers and follow-up modules.
-- [ ] Connect offer, acceptance, onboarding and joining states.
-- [ ] Add state transition rules and evidence.
-- [ ] Add recruiter/client/candidate follow-up scheduling.
-- [ ] Add withdrawal/no-show/declined-offer paths.
-- [ ] Add placement lifecycle tests.
-Acceptance: placement is only recorded after required offer and joining conditions are confirmed.
+- [x] Add canonical PostgreSQL offer/placement records and event history.
+- [x] Require completed Hire/Strong Hire interview outcome before offer creation.
+- [x] Require explicit candidate acceptance evidence before Accepted; require accepted offer, actual joining timestamp and complete checklist before Joined.
+- [x] Add validated offer/joining states, follow-up dates and recruiter notes.
+- [ ] Add candidate e-signature, onboarding document and notification integrations.
+- [ ] Add durable scheduled follow-up worker, escalation and vendor/client reconciliation.
+Acceptance: placement is only recorded after required offer and joining conditions are confirmed. [Current implementation](M10_PLACEMENT.md).
 
 ### M11 — Analytics
 - [ ] Build metrics from canonical database events.
