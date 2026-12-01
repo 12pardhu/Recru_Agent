@@ -92,7 +92,7 @@ class SourceObservation(Base):
 
 class DocumentObject(Base):
     __tablename__ = "document_objects"
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True).with_variant(String(36), "sqlite"), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=lambda: str(uuid.uuid4()))
     owner_type: Mapped[str] = mapped_column(String(40), nullable=False)
     owner_id: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     document_type: Mapped[str] = mapped_column(String(50), nullable=False)
@@ -108,7 +108,7 @@ class DocumentObject(Base):
 
 class OutboxEvent(Base):
     __tablename__ = "outbox_events"
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True).with_variant(String(36), "sqlite"), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=lambda: str(uuid.uuid4()))
     aggregate_type: Mapped[str] = mapped_column(String(80), nullable=False)
     aggregate_id: Mapped[str] = mapped_column(String(100), nullable=False)
     event_type: Mapped[str] = mapped_column(String(120), nullable=False)
