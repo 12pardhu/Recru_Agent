@@ -156,3 +156,60 @@ def test_outreach_policy_enforces_quiet_hours_timezone_and_rate_limit():
     assert invalid_zone.allowed is False
     allowed = evaluate_outreach(**common, local_now=datetime(2026, 12, 1, 16, 0, tzinfo=timezone.utc))
     assert allowed.allowed is True
+
+def test_legacy_crm_migration_dry_run_and_idempotent_apply(tmp_path, monkeypatch):
+    import sqlite3
+    from sqlalchemy import select
+    from persistence.database import get_engine
+    from persistence.models import Base, Job, Candidate
+    from scripts.migrate_legacy_crm import migrate
+    source = tmp_path / "legacy-crm.db"
+    with sqlite3.connect(source) as conn:
+        conn.execute("CREATE TABLE jobs (id INTEGER PRIMARY KEY, title TEXT, location TEXT, skills TEXT, source_mode TEXT, created_at TEXT)")
+        conn.execute("INSERT INTO jobs VALUES (7, 'Python Engineer', 'Texas', 'Python, FastAPI', 'both', '2026-11-30T10:00:00+00:00')")
+        conn.execute("CREATE TABLE candidates (id INTEGER PRIMARY KEY, name TEXT, email TEXT, experience REAL, do_not_contact INTEGER, created_at TEXT)")
+        conn.execute("INSERT INTO candidates VALUES (12, 'Legacy Candidate', 'legacy@example.test', 5.5, 0, '2026-11-30T11:00:00+00:00')")
+    dry = migrate(str(source), apply=False)
+    assert dry["mode"] == "dry_run" and dry["jobs"]["source"] == 1 and dry["candidates"]["source"] == 1
+    monkeypatch.setenv("RECRU_DATABASE_BACKEND", "sqlalchemy_sqlite")
+    target = tmp_path / "canonical.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{target}")
+    get_engine.cache_clear()
+    engine = get_engine()
+    Base.metadata.create_all(engine)
+    applied = migrate(str(source), apply=True)
+    assert applied["jobs"]["inserted"] == 1 and applied["candidates"]["inserted"] == 1
+    again = migrate(str(source), apply=True)
+    assert again["jobs"]["already_present"] == 1 and again["candidates"]["already_present"] == 1
+    with engine.connect() as conn:
+        job = conn.execute(select(Job).where(Job.id == 7)).scalar_one()
+        candidate = conn.execute(select(Candidate).where(Candidate.id == 12)).scalar_one()
+        assert job.title == "Python Engineer" and job.source_mode == "both"
+        assert candidate.name == "Legacy Candidate" and candidate.experience == 5.5
+    engine.dispose()
+    get_engine.cache_clear()
+
+
+def test_legacy_crm_migration_changed_rows_conflict_without_overwrite(tmp_path, monkeypatch):
+    import sqlite3
+    from persistence.database import get_engine
+    from persistence.models import Base
+    from scripts.migrate_legacy_crm import migrate
+    source = tmp_path / "legacy-conflict.db"
+    with sqlite3.connect(source) as conn:
+        conn.execute("CREATE TABLE jobs (id INTEGER PRIMARY KEY, title TEXT, created_at TEXT)")
+        conn.execute("INSERT INTO jobs VALUES (3, 'Original Title', '2026-11-30T10:00:00+00:00')")
+    monkeypatch.setenv("RECRU_DATABASE_BACKEND", "sqlalchemy_sqlite")
+    target = tmp_path / "conflict-target.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{target}")
+    get_engine.cache_clear()
+    engine = get_engine()
+    Base.metadata.create_all(engine)
+    migrate(str(source), apply=True)
+    with sqlite3.connect(source) as conn:
+        conn.execute("UPDATE jobs SET title='Changed Title' WHERE id=3")
+    import pytest
+    with pytest.raises(RuntimeError, match="changed-row conflicts"):
+        migrate(str(source), apply=True)
+    engine.dispose()
+    get_engine.cache_clear()
