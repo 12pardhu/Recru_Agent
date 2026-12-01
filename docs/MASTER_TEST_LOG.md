@@ -71,3 +71,4 @@ For each executed test record:
 - fix commit and retest evidence.
 
 Do not mark PASS based solely on successful compilation, route registration, a UI screenshot, or a mocked provider response.
+\n| M6-CI-002 | M6 | Persistent outreach service, consent withdrawal precedence, reviewer/admin approval, idempotent outbox, authenticated API end-to-end flow, compile/import/route checks | PASS | — | GitHub Actions run #157: 28 tests passed; Python compile passed; application import and 114 routes verified; commit `572d554bf6a05343599a8559fd762114d8544b92`. Tests use disposable SQLite for ORM/API integration; live PostgreSQL and real provider sandbox remain NOT RUN. | — |\n
