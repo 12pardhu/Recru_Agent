@@ -23,8 +23,8 @@ def record_permission(session: Session, *, candidate_id: int, channel: str, purp
     if channel not in CHANNELS: raise OutreachError("Channel must be email or linkedin.", 400)
     if purpose not in PURPOSES: raise OutreachError("Unsupported outreach purpose.", 400)
     if status not in STATUSES: raise OutreachError("Permission status must be granted, withdrawn, or unknown.", 400)
-    if status == "granted" and not basis.strip():
-        raise OutreachError("A permission basis is required for granted permission.", 400)
+    if status == "granted" and (not basis.strip() or not evidence_reference.strip()):
+        raise OutreachError("A permission basis and evidence reference are required for granted permission.", 400)
     if not session.get(Candidate, candidate_id): raise OutreachError("Candidate not found.", 404)
     item = CandidateContactPermission(candidate_id=candidate_id, channel=channel, purpose=purpose,
         permission_status=status, basis=basis.strip(), evidence_reference=evidence_reference.strip(),
@@ -51,6 +51,10 @@ def _permission(session: Session, candidate_id: int, channel: str, purpose: str)
         CandidateContactPermission.permission_status == "granted"
     ).order_by(CandidateContactPermission.captured_at.desc()).limit(1))
 
+def _candidate_channel_allowed(candidate: Candidate, channel: str):
+    preference = (candidate.contact_preference or "unknown").strip().lower()
+    return preference in {"", "unknown", "any", channel}
+
 def _suppressed(session: Session, candidate_id: int, channel: str):
     return session.scalar(select(OutreachSuppression.id).where(
         OutreachSuppression.candidate_id == candidate_id,
@@ -69,6 +73,8 @@ def create_draft(session: Session, *, candidate_id: int, job_id: int | None, cha
     if channel == "linkedin" and not candidate.linkedin_url: raise OutreachError("Candidate has no LinkedIn URL.", 400)
     if candidate.do_not_contact or _suppressed(session, candidate_id, channel):
         raise OutreachError("Candidate is suppressed; outreach draft creation is blocked.")
+    if not _candidate_channel_allowed(candidate, channel):
+        raise OutreachError("The proposed channel conflicts with the candidate’s recorded contact preference.")
     existing = session.scalar(select(OutreachMessage).where(OutreachMessage.idempotency_key == idempotency_key))
     if existing: return existing, False
     item = OutreachMessage(candidate_id=candidate_id, job_id=job_id, channel=channel, purpose=purpose,
@@ -92,6 +98,8 @@ def submit_for_approval(session: Session, message: OutreachMessage):
     candidate = session.get(Candidate, message.candidate_id)
     if candidate.do_not_contact or _suppressed(session, message.candidate_id, message.channel):
         raise OutreachError("Candidate is suppressed; approval is blocked.")
+    if not _candidate_channel_allowed(candidate, message.channel):
+        raise OutreachError("The candidate’s recorded contact preference no longer allows this channel.")
     message.status = "pending_approval"
     session.add(OutreachEvent(message_id=message.id, event_type="submitted_for_approval", details={}))
     return message
@@ -125,7 +133,7 @@ def queue_message(session: Session, message: OutreachMessage, *, timezone_name: 
     decision = evaluate_outreach(approved=True, permission_status=permission.permission_status,
         permission_basis=permission.basis, permission_expires_at=permission.expires_at,
         suppressed=_suppressed(session, message.candidate_id, message.channel),
-        do_not_contact=candidate.do_not_contact, local_now=now, timezone_name=timezone_name,
+        do_not_contact=candidate.do_not_contact or not _candidate_channel_allowed(candidate, message.channel), local_now=now, timezone_name=timezone_name,
         sends_last_24h=sent_count, daily_limit=daily_limit)
     if not decision.allowed: raise OutreachError(decision.reason)
     event, created = _enqueue(session, message)
