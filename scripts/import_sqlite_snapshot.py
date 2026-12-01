@@ -5,6 +5,7 @@ It never deletes or modifies the source SQLite database. Run only after taking
 a verified backup and applying Alembic migrations to an isolated PostgreSQL DB.
 """
 import argparse
+import base64
 import hashlib
 import json
 import sqlite3
@@ -16,7 +17,7 @@ from persistence.database import get_engine
 EXCLUDED = {"sqlite_sequence", "alembic_version"}
 
 def json_value(value):
-    if isinstance(value, bytes): return {"__bytes_base64__": value.hex()}
+    if isinstance(value, bytes): return {"__bytes_base64__": base64.b64encode(value).decode("ascii")}
     return value
 
 def snapshot(sqlite_path: str, *, apply: bool = False):
