@@ -56,6 +56,11 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
         "company_name": "Example Client"})
     assert client_record.status_code == 200
     client_id = client_record.json()["id"]
+    rtr = client.post("/api/v1/submissions/rtr", json={
+        "candidate_id": candidate_id, "job_id": job_id,
+        "screening_session_id": screening_id, "client_name": "Example Client",
+        "role_title": "Data Engineer"})
+    assert rtr.status_code == 200
 
     payload = {"client_id": client_id, "candidate_id": candidate_id,
         "job_id": job_id, "screening_session_id": screening_id,
@@ -74,6 +79,11 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
         "candidate_id": candidate_id, "job_id": job_id, "client_id": client_id,
         "status": "granted", "evidence_reference": "candidate-authorized-client-submission"})
     assert consent.status_code == 200
+    blocked_rtr = client.post("/api/v1/submissions/drafts", json=payload)
+    assert blocked_rtr.status_code == 409
+    signed_rtr = client.patch(f"/api/v1/submissions/rtr/{rtr.json()['id']}", json={
+        "status": "Signed", "evidence_reference": "signed-rtr-document-001"})
+    assert signed_rtr.status_code == 200
     draft = client.post("/api/v1/submissions/drafts", json=payload)
     assert draft.status_code == 200, draft.text
     submission_id = draft.json()["id"]
