@@ -131,6 +131,10 @@ class OutboxEvent(Base):
     available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    worker_id: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    last_error: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
     __table_args__ = (CheckConstraint("status IN ('pending','processing','completed','failed')", name="ck_outbox_status"),)
 
 class LegacyImportRow(Base):
