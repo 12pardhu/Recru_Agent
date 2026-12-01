@@ -77,11 +77,17 @@ def create_draft(session: Session, *, candidate_id: int, job_id: int | None, cha
     session.add(OutreachEvent(message_id=item.id, event_type="draft_created", details={"created_by": "recruiter"}))
     return item, True
 
+def _permission_expired(permission):
+    if not permission.expires_at: return False
+    expiry = permission.expires_at
+    if expiry.tzinfo is None: expiry = expiry.replace(tzinfo=timezone.utc)
+    return expiry <= datetime.now(timezone.utc)
+
 def submit_for_approval(session: Session, message: OutreachMessage):
     if message.status != "draft": raise OutreachError("Only draft messages can be submitted.")
     permission = _permission(session, message.candidate_id, message.channel, message.purpose)
     if not permission: raise OutreachError("Explicit, applicable contact permission is required before approval.")
-    if permission.expires_at and permission.expires_at <= datetime.now(timezone.utc):
+    if _permission_expired(permission):
         raise OutreachError("Contact permission has expired.")
     candidate = session.get(Candidate, message.candidate_id)
     if candidate.do_not_contact or _suppressed(session, message.candidate_id, message.channel):
