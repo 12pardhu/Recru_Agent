@@ -82,6 +82,17 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
     assert pending.status_code == 200 and pending.json()["status"] == "Pending Approval"
     approved = client.post(f"/api/v1/submissions/{submission_id}/approve")
     assert approved.status_code == 200 and approved.json()["status"] == "Approved"
+    withdrawn = client.post("/api/v1/submissions/consents", json={
+        "candidate_id": candidate_id, "job_id": job_id, "client_id": client_id,
+        "status": "withdrawn", "evidence_reference": "candidate-withdrew-consent"})
+    assert withdrawn.status_code == 200
+    blocked_manual = client.post(f"/api/v1/submissions/{submission_id}/mark-manually-submitted",
+        json={"confirmed_manual_submission": True})
+    assert blocked_manual.status_code == 409
+    renewed = client.post("/api/v1/submissions/consents", json={
+        "candidate_id": candidate_id, "job_id": job_id, "client_id": client_id,
+        "status": "granted", "evidence_reference": "candidate-renewed-consent"})
+    assert renewed.status_code == 200
     manual = client.post(f"/api/v1/submissions/{submission_id}/mark-manually-submitted",
         json={"confirmed_manual_submission": True})
     assert manual.status_code == 200
