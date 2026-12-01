@@ -1,5 +1,10 @@
 import os
 import tempfile
+import sys
+from pathlib import Path
+
+# Ensure the repository root is importable when pytest prepends tests/ to sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # Isolate every test run from developer or pilot data.
 os.environ.setdefault("DATA_DIR", tempfile.mkdtemp(prefix="recru-agent-test-"))
