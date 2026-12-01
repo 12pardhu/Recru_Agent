@@ -60,6 +60,13 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
     payload = {"client_id": client_id, "candidate_id": candidate_id,
         "job_id": job_id, "screening_session_id": screening_id,
         "idempotency_key": "submission-draft-0001"}
+    qualification = client.post("/api/v1/submissions/qualifications", json={
+        "candidate_id": candidate_id, "job_id": job_id,
+        "screening_session_id": screening_id,
+        "recruiter_decision": "Proceed to Client Submission",
+        "evidence": "Recruiter reviewed the completed screening"})
+    assert qualification.status_code == 200
+
     blocked = client.post("/api/v1/submissions/drafts", json=payload)
     assert blocked.status_code == 409
 
@@ -71,15 +78,15 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
     assert draft.status_code == 200, draft.text
     submission_id = draft.json()["id"]
 
-    qualification = client.post("/api/v1/submissions/qualifications", json={
-        "candidate_id": candidate_id, "job_id": job_id,
-        "screening_session_id": screening_id,
-        "recruiter_decision": "Proceed to Client Submission",
-        "evidence": "Recruiter reviewed the completed screening"})
-    assert qualification.status_code == 200
-
-    # Qualification is required at draft creation, so the first attempt above
-    # must remain blocked until the recruiter records the decision.
+    pending = client.post(f"/api/v1/submissions/{submission_id}/submit-for-approval")
+    assert pending.status_code == 200 and pending.json()["status"] == "Pending Approval"
+    approved = client.post(f"/api/v1/submissions/{submission_id}/approve")
+    assert approved.status_code == 200 and approved.json()["status"] == "Approved"
+    manual = client.post(f"/api/v1/submissions/{submission_id}/mark-manually-submitted",
+        json={"confirmed_manual_submission": True})
+    assert manual.status_code == 200
+    assert manual.json()["status"] == "Manually Submitted"
+    assert "did not transmit" in manual.json()["message"].lower()
     client.close()
     engine.dispose()
     get_engine.cache_clear()
