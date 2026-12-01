@@ -87,3 +87,23 @@ def test_outreach_outbox_is_idempotent(tmp_path):
         assert created is True and created_again is False
         assert session.scalar(select(OutboxEvent)) is not None
     engine.dispose()
+
+def test_latest_permission_withdrawal_overrides_older_grant(tmp_path):
+    engine, Session = setup_db(tmp_path)
+    with Session.begin() as session:
+        _, candidate, _ = seed(session)
+        record_permission(session, candidate_id=candidate.id, channel="email",
+            purpose="job_opportunity", status="granted", basis="Candidate opted in",
+            evidence_reference="consent-previous", captured_by="recruiter")
+        record_permission(session, candidate_id=candidate.id, channel="email",
+            purpose="job_opportunity", status="withdrawn", basis="",
+            evidence_reference="candidate-withdrawal", captured_by="recruiter")
+        message, _ = create_draft(session, candidate_id=candidate.id, job_id=None,
+            channel="email", purpose="job_opportunity", subject="", body="Hello",
+            idempotency_key="draft-test-0004")
+        try:
+            submit_for_approval(session, message)
+            assert False, "A later withdrawal must override an older grant."
+        except OutreachError as exc:
+            assert "permission" in str(exc).lower()
+    engine.dispose()
