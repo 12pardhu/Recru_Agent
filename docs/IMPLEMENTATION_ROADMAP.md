@@ -78,13 +78,12 @@ Acceptance: every production domain uses the shared PostgreSQL repository layer;
 
 ### M6 — Outreach
 Existing: draft and manual communication workflow.
-- [ ] Add provider abstraction for authorized email and permitted messaging channels.
-- [ ] Add approval/autonomous modes by channel/campaign.
-- [ ] Add consent/contact-basis, opt-out suppression, quiet hours and rate limits.
-- [ ] Add idempotent send jobs and delivery/reply tracking.
-- [ ] Add template approval/versioning and audit events.
-- [ ] Add provider sandbox tests.
-Acceptance: autonomous sends only pass explicit policy gates; opt-outs suppress future sends; failures are visible and retry-safe.
+- [x] Add canonical consent/permission, suppression, outreach-message and event-ledger schema.
+- [x] Add a fail-closed policy evaluator for permission basis/expiry, Do Not Contact, suppression, human approval, candidate-local quiet hours and rolling rate limits.
+- [ ] Wire policy checks into persistent API workflows and add authorized email/messaging provider abstractions.
+- [ ] Add channel/campaign approval modes, idempotent delivery jobs and reply tracking.
+- [ ] Add template approval/versioning, audit events and provider sandbox tests.
+Acceptance: every delivery passes explicit policy gates; opt-outs suppress future sends; retries cannot duplicate messages; provider failures remain visible.
 
 ### M7 — Screening
 Existing: structured recruiter screening and candidate-confirmed answers.
