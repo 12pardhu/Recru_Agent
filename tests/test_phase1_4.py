@@ -54,3 +54,9 @@ def test_matcher_rejects_protected_traits_as_features():
         assert False, "expected protected feature rejection"
     except ValueError as exc:
         assert "Protected" in str(exc)
+
+
+def test_source_connector_catalog_includes_assisted_and_manual_sources():
+    from phase1_4 import list_connectors
+    keys = {item['key'] for item in list_connectors()['connectors']}
+    assert {'linkedin', 'internal', 'referral', 'resume_submission', 'job_portal'} <= keys
