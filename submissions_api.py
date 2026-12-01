@@ -269,9 +269,9 @@ def approve_submission(submission_id: int, request: Request):
             if expiry.tzinfo is None: expiry = expiry.replace(tzinfo=timezone.utc)
             if expiry <= datetime.now(timezone.utc):
                 raise HTTPException(409, "Client-specific submission consent has expired.")
-        item.status = "Approved"; item.approved_by = actor["id"]; item.approved_at = datetime.now(timezone.utc)
+        item.status = "Approved"; item.approved_by = None; item.approved_at = datetime.now(timezone.utc)
         session.add(SubmissionEvent(submission_id=item.id, event_type="submission_approved",
-            details={"approver_id": actor["id"]}))
+            details={"approver_username": actor["username"], "approver_role": actor["role"]}))
         return _submission(item)
     return _run(action)
 
