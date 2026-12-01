@@ -19,12 +19,16 @@ from auth import router as auth_router, get_session_user, audit as audit_request
 async def authentication_and_security_middleware(request, call_next):
     path=request.url.path
     user=None
-    if path.startswith("/api/") and path!="/api/health":
-        # TEMPORARY PUBLIC PILOT MODE: authentication is bypassed.
-        # Every visitor is treated as a non-admin recruiter. Do not store real candidate/client data.
-        user={"id":None,"username":"Pilot Recruiter","role":"recruiter"}
-        request.state.user=user
-    response=await call_next(request)
+    public_api_paths={"/api/health","/api/auth/login","/api/auth/logout"}
+    if path.startswith("/api/") and path not in public_api_paths and request.method!="OPTIONS":
+        user=get_session_user(request.cookies.get(COOKIE_NAME))
+        if not user:
+            response=JSONResponse(status_code=401,content={"detail":"Authentication required."})
+        else:
+            request.state.user=user
+            response=await call_next(request)
+    else:
+        response=await call_next(request)
     if user and request.method not in ("GET","HEAD","OPTIONS"):
         audit_request(user,request.method,path,response.status_code)
     response.headers["X-Content-Type-Options"]="nosniff"
