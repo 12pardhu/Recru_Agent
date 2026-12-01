@@ -219,3 +219,49 @@ class OutreachEvent(Base):
     event_type: Mapped[str] = mapped_column(String(80), nullable=False)
     details: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class ScreeningSession(Base):
+    __tablename__ = "screening_sessions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    candidate_id: Mapped[int] = mapped_column(ForeignKey("candidates.id", ondelete="CASCADE"), nullable=False, index=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="Draft", index=True)
+    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    recruiter_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    submission_consent: Mapped[str] = mapped_column(String(20), nullable=False, default="Unknown")
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rtr_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    __table_args__ = (
+        CheckConstraint("status IN ('Draft','Scheduled','In Progress','Completed','Cancelled')", name="ck_screening_session_status"),
+        CheckConstraint("submission_consent IN ('Unknown','Yes','No')", name="ck_screening_submission_consent"),
+    )
+
+
+class ScreeningAnswer(Base):
+    __tablename__ = "screening_answers"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("screening_sessions.id", ondelete="CASCADE"), nullable=False, index=True)
+    question_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    category: Mapped[str] = mapped_column(String(100), nullable=False)
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    answer: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    confirmation_status: Mapped[str] = mapped_column(String(30), nullable=False, default="Unknown")
+    evidence: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    __table_args__ = (
+        UniqueConstraint("session_id", "question_key", name="uq_screening_answer_question"),
+        CheckConstraint("confirmation_status IN ('Unknown','Candidate confirmed','Not confirmed')", name="ck_screening_answer_confirmation"),
+    )
+
+
+class ScreeningEvent(Base):
+    __tablename__ = "screening_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("screening_sessions.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    details: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
