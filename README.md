@@ -7,6 +7,12 @@ Recru Agent is an AI-assisted US IT recruiting workflow platform. The current de
 - [Phase 1–4 Implementation Record](docs/PHASES_1_4_IMPLEMENTATION.md)
 - JD intelligence, source catalog and compliant assisted sourcing, internal candidate search, resume validation, explainable matching and recruiter feedback APIs.
 
+## M5 data platform foundation
+
+- [M5 PostgreSQL, MongoDB and private storage implementation](docs/M5_DATA_PLATFORM_FOUNDATION.md)
+- SQLAlchemy/Alembic schema, repository layer, lossless SQLite snapshot importer, MongoDB analysis-artifact store and private S3-compatible object adapter.
+- Existing workflow modules remain on pilot SQLite until domain-by-domain migration and parity testing are complete.
+
 ## Cloud architecture and delivery controls
 
 - [Cloud Architecture](docs/CLOUD_ARCHITECTURE.md)
