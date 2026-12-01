@@ -8,6 +8,7 @@
 - DST gaps (non-existent local times) and DST overlaps (ambiguous local times) are rejected unless the caller supplies an explicit UTC offset.
 - Duplicate active interview rounds are blocked by a database uniqueness constraint.
 - Candidate confirmation is recorded separately from interviewer outcome.
+- Current client/job-specific candidate consent is revalidated before interview creation; withdrawn or expired consent blocks scheduling.
 - Feedback requires candidate attendance confirmation and meaningful written evidence.
 - Interview creation/update only records the schedule; it does not send invitations or create external calendar events.
 
