@@ -80,7 +80,8 @@ Acceptance: every production domain uses the shared PostgreSQL repository layer;
 Existing: draft and manual communication workflow.
 - [x] Add canonical consent/permission, suppression, outreach-message and event-ledger schema.
 - [x] Add a fail-closed policy evaluator for permission basis/expiry, Do Not Contact, suppression, human approval, candidate-local quiet hours and rolling rate limits.
-- [ ] Wire policy checks into persistent API workflows and add authorized email/messaging provider abstractions.
+- [x] Wire permission, suppression, draft, submit, independent reviewer/admin approval and pre-queue policy checks into authenticated PostgreSQL API workflows; queue through an idempotent outbox.
+- [ ] Add authorized email/messaging provider abstractions.
 - [ ] Add channel/campaign approval modes, idempotent delivery jobs and reply tracking.
 - [ ] Add template approval/versioning, audit events and provider sandbox tests.
 Acceptance: every delivery passes explicit policy gates; opt-outs suppress future sends; retries cannot duplicate messages; provider failures remain visible.
