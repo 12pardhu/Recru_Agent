@@ -441,3 +441,25 @@ class CanonicalOfferEvent(Base):
     event_type: Mapped[str] = mapped_column(String(80), nullable=False)
     details: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class PlacementFollowup(Base):
+    __tablename__ = "placement_followups"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    offer_id: Mapped[int] = mapped_column(ForeignKey("canonical_offers.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    timezone_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    assigned_to: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="Open", index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
+    outbox_event_id: Mapped[str | None] = mapped_column(ForeignKey("outbox_events.id", ondelete="SET NULL"), nullable=True, unique=True)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    __table_args__ = (
+        CheckConstraint("status IN ('Open','Completed','Cancelled')", name="ck_placement_followup_status"),
+        Index("ix_placement_followup_due_status", "status", "due_at"),
+    )
