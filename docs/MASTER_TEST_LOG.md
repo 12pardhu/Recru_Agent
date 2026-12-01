@@ -1,0 +1,72 @@
+# Recru Agent — Master Test and Defect Log
+
+Purpose: cumulative record of all test execution across M0–M12. Preserve historical failures after fixes.
+
+## Status definitions
+
+- PASS — executed and met expected result.
+- FAIL — executed and did not meet expected result.
+- NEEDS FIX — partially works or has a known defect.
+- BLOCKED — cannot execute due to missing dependency/access.
+- NOT RUN — planned but no execution evidence exists.
+
+Severity:
+- Critical — security/data loss/unauthorized external action/major workflow compromise.
+- High — core workflow unusable or data integrity compromised.
+- Medium — important feature defect with workaround.
+- Low — cosmetic or minor usability issue.
+
+## Current baseline
+
+Assessment date: 2026-12-01  
+Code baseline: `feature/multi-platform-sourcing` commit `1dc4243bd61e2ee0de784c015bdb193617f9608f`  
+Working branch: `feature/ultimate-cloud-foundation`
+
+No functional test execution is claimed by this document. The existing GitHub Actions workflow performs compile/import/route smoke checks only. The manual pilot suite is a test specification, not an executed test report.
+
+## Confirmed baseline findings
+
+| Test ID | Milestone | Test | Status | Severity | Finding |
+|---|---|---|---|---|---|
+| BASE-001 | M0 | API authentication enforcement | NEEDS FIX | Critical | Middleware currently assigns a public Pilot Recruiter identity instead of validating session cookies. |
+| BASE-002 | M5 | Durable relational storage | NEEDS FIX | Critical | Application modules use local SQLite file. |
+| BASE-003 | M3 | Durable document storage | NEEDS FIX | Critical | Uploaded files are stored on local service filesystem. |
+| BASE-004 | M2 | All six sourcing channels | NEEDS FIX | High | Existing platform adapter supports LinkedIn, Dice, Indeed and Monster search links; no unified six-source connector system. |
+| BASE-005 | M1/M3 | LLM extraction | NEEDS FIX | High | Existing extraction is deterministic/rule-based; no OpenAI client dependency in inspected requirements. |
+| BASE-006 | M6 | Autonomous outreach | NEEDS FIX | High | Existing communication workflow is draft/manual; no outbound provider integration in inspected requirements. |
+| BASE-007 | M12 | Background workers/orchestrator | NEEDS FIX | High | No Celery, Redis or LangGraph dependencies in inspected requirements. |
+| BASE-008 | CI | Functional test execution | NEEDS FIX | High | CI currently compiles/imports and checks routes; it does not run the full functional test suite. |
+| BASE-009 | Cloud | Multi-service production topology | NEEDS FIX | High | Render currently has one Free web service for Recru Agent. |
+| BASE-010 | Observability | Render logs/metrics | BLOCKED | Medium | Log query returned provider 503; queried metrics returned no data points. |
+
+## Execution log
+
+Append rows; do not delete prior results.
+
+| Test ID | Milestone | Environment / commit | Actual result | Status | Severity | Root cause | Fix | Retest |
+|---|---|---|---|---|---|---|---|---|
+| — | — | — | No automated functional test run recorded yet | NOT RUN | — | — | — | — |
+
+## Defect register
+
+| Defect ID | Related test | Description | Severity | Owner | Fix commit | Retest status |
+|---|---|---|---|---|---|---|
+| DEF-001 | BASE-001 | Production API authentication is bypassed by public pilot middleware | Critical | Engineering | Pending | Not retested |
+| DEF-002 | BASE-002 | SQLite/local filesystem cannot support intended durable multi-worker cloud deployment | Critical | Engineering | Pending | Not retested |
+| DEF-003 | BASE-003 | Uploaded originals require durable private object storage | Critical | Engineering | Pending | Not retested |
+
+## Test evidence rules
+
+For each executed test record:
+- exact test ID;
+- branch and commit SHA;
+- environment;
+- synthetic fixture identifier (never real candidate details);
+- expected result;
+- actual result;
+- status and severity;
+- log/screenshot reference;
+- defect ID if failed;
+- fix commit and retest evidence.
+
+Do not mark PASS based solely on successful compilation, route registration, a UI screenshot, or a mocked provider response.
