@@ -135,10 +135,16 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
         "pay_frequency": "Annual", "work_arrangement": "Hybrid"})
     assert offer.status_code == 200, offer.text
     offer_id = offer.json()["id"]
-    joined_early = client.patch(f"/api/v1/offers/{offer_id}", json={
-        "offer_status": "Accepted", "joining_status": "Joined",
-        "joined_at": datetime.now().isoformat(), "onboarding_checklist": {"I-9": True}})
-    assert joined_early.status_code == 200
+    accepted = client.patch(f"/api/v1/offers/{offer_id}", json={"offer_status": "Accepted"})
+    assert accepted.status_code == 200 and accepted.json()["offer_status"] == "Accepted"
+    incomplete = client.patch(f"/api/v1/offers/{offer_id}", json={
+        "joining_status": "Joined", "joined_at": datetime.now().isoformat(),
+        "onboarding_checklist": {"I-9": False, "Client onboarding": True}})
+    assert incomplete.status_code == 409
+    joined = client.patch(f"/api/v1/offers/{offer_id}", json={
+        "joining_status": "Joined", "joined_at": datetime.now().isoformat(),
+        "onboarding_checklist": {"I-9": True, "Client onboarding": True}})
+    assert joined.status_code == 200 and joined.json()["joining_status"] == "Joined"
     client.close()
     engine.dispose()
     get_engine.cache_clear()
