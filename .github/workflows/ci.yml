@@ -46,6 +46,8 @@ jobs:
               "/api/communications/interactions",
               "/api/v1/jd/preview", "/api/v1/sourcing/connectors",
               "/api/v1/resumes/validate", "/api/v1/matching/explain",
+              "/api/v1/sourcing/internal/search", "/api/v1/sourcing/assisted-plan",
+              "/api/v1/matching/feedback",
               "/api/followups",
           )
           missing = [prefix for prefix in required_prefixes
