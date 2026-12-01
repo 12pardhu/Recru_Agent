@@ -161,6 +161,12 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
         "joining_status": "Joined", "joined_at": datetime.now().isoformat(),
         "onboarding_checklist": {"I-9": True, "Client onboarding": True}})
     assert joined.status_code == 200 and joined.json()["joining_status"] == "Joined"
+
+    analytics = client.get("/api/v1/analytics/funnel")
+    assert analytics.status_code == 200, analytics.text
+    assert analytics.json()["counts"]["placements_joined"] >= 1
+    invalid_period = client.get("/api/v1/analytics/funnel?from_date=2026-12-31&to_date=2026-12-01")
+    assert invalid_period.status_code == 400
     client.close()
     engine.dispose()
     get_engine.cache_clear()
