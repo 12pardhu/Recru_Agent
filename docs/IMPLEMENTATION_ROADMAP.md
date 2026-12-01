@@ -90,6 +90,8 @@ Acceptance: every delivery passes explicit policy gates; opt-outs suppress futur
 
 ### M7 — Screening
 Existing: structured recruiter screening and candidate-confirmed answers.
+- [x] Add canonical PostgreSQL screening sessions, evidence-backed answer records, audit events and authenticated API routes; require a confirmed job before screening.
+- [x] Require candidate-confirmed evidence for critical screening facts and explicit Yes consent before completing a session.
 - [ ] Add AI-generated JD-specific question sets with recruiter-editable templates.
 - [ ] Add candidate-facing structured questionnaire/chat flow.
 - [ ] Preserve candidate-stated answers separately from recruiter conclusions.
