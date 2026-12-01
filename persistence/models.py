@@ -1,0 +1,131 @@
+"""Canonical PostgreSQL schema for the first CRM/data-platform cutover domains."""
+import uuid
+from datetime import datetime, timezone
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+def utcnow():
+    return datetime.now(timezone.utc)
+
+class Base(DeclarativeBase):
+    pass
+
+JSON_TYPE = JSON().with_variant(JSONB, "postgresql")
+
+class User(Base):
+    __tablename__ = "app_users"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    password_salt: Mapped[str] = mapped_column(String(64), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    role: Mapped[str] = mapped_column(String(30), nullable=False, default="recruiter")
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    __table_args__ = (CheckConstraint("role IN ('admin','recruiter','reviewer')", name="ck_app_users_role"),)
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("app_users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+class Job(Base):
+    __tablename__ = "jobs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    location: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    min_experience: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    skills: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    preferred_skills: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    domain: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    work_auth: Mapped[str] = mapped_column(String(100), nullable=False, default="Unknown")
+    employment_type: Mapped[str] = mapped_column(String(50), nullable=False, default="Unknown")
+    jd_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="Draft", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+class Candidate(Base):
+    __tablename__ = "candidates"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    email: Mapped[str] = mapped_column(String(320), nullable=False, default="", index=True)
+    location: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    experience: Mapped[float] = mapped_column(nullable=False, default=0)
+    skills: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    work_auth: Mapped[str] = mapped_column(String(100), nullable=False, default="Unknown")
+    work_auth_confirmed: Mapped[str] = mapped_column(String(50), nullable=False, default="Unknown")
+    employment_preference: Mapped[str] = mapped_column(String(50), nullable=False, default="Unknown")
+    employment_preference_confirmed: Mapped[str] = mapped_column(String(50), nullable=False, default="Unknown")
+    linkedin_url: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    source_type: Mapped[str] = mapped_column(String(80), nullable=False, default="Manual")
+    source_url: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    source_evidence: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    availability_signal: Mapped[str] = mapped_column(String(50), nullable=False, default="Unknown")
+    contact_preference: Mapped[str] = mapped_column(String(50), nullable=False, default="Unknown")
+    do_not_contact: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    __table_args__ = (
+        Index("ix_candidates_email_normalized", func.lower(email)),
+        Index("ix_candidates_linkedin_url", linkedin_url),
+    )
+
+class SourceObservation(Base):
+    __tablename__ = "source_observations"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True).with_variant(String(36), "sqlite"), primary_key=True, default=uuid.uuid4)
+    candidate_id: Mapped[int | None] = mapped_column(ForeignKey("candidates.id", ondelete="SET NULL"), nullable=True, index=True)
+    source_key: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    external_id: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    profile_url: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    source_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    evidence: Mapped[str] = mapped_column(Text, nullable=False)
+    consent_basis: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    __table_args__ = (Index("ix_source_observations_source_observed", "source_key", "observed_at"),)
+
+class DocumentObject(Base):
+    __tablename__ = "document_objects"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True).with_variant(String(36), "sqlite"), primary_key=True, default=uuid.uuid4)
+    owner_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    owner_id: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    document_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    storage_provider: Mapped[str] = mapped_column(String(30), nullable=False, default="s3")
+    object_key: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(150), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    retention_state: Mapped[str] = mapped_column(String(30), nullable=False, default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    __table_args__ = (CheckConstraint("size_bytes >= 0", name="ck_document_objects_size"),)
+
+class OutboxEvent(Base):
+    __tablename__ = "outbox_events"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True).with_variant(String(36), "sqlite"), primary_key=True, default=uuid.uuid4)
+    aggregate_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    aggregate_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    payload: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False, default=dict)
+    idempotency_key: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (CheckConstraint("status IN ('pending','processing','completed','failed')", name="ck_outbox_status"),)
+
+class LegacyImportRow(Base):
+    __tablename__ = "legacy_import_rows"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_table: Mapped[str] = mapped_column(String(120), nullable=False)
+    legacy_pk: Mapped[str] = mapped_column(String(200), nullable=False)
+    row_data: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False)
+    row_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    __table_args__ = (UniqueConstraint("source_table", "legacy_pk", name="uq_legacy_import_table_pk"),)
