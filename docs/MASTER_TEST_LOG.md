@@ -45,7 +45,7 @@ Append rows; do not delete prior results.
 
 | Test ID | Milestone | Environment / commit | Actual result | Status | Severity | Root cause | Fix | Retest |
 |---|---|---|---|---|---|---|---|---|
-| M0-CI-001 | M0 | Authentication regression suite + compile/import smoke | PASS | — | GitHub Actions run #36: 6 tests passed; 100 routes registered; commit `5e14ae6107ed5c07e1b9ee7de7c4409e367cf227`. | — |
+| M0-CI-001 | M0 | Authentication regression suite + compile/import smoke | PASS | — | GitHub Actions run #42: 6 tests passed; Python compile passed; 100 routes registered; commit `a073a94b4797bab37e0a9f772fc1959836eadbde`. | — |
 
 ## Defect register
 
