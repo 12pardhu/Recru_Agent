@@ -83,3 +83,25 @@ def run_once(*, worker_id: str, handlers: Mapping[str, Handler], limit: int = 10
             else: retried += 1
     return {"claimed":len(events),"completed":completed,"retried":retried,
         "dead_lettered":dead_lettered,"providers_configured":len(handlers)}
+
+def renew_lease(event_id: str, *, worker_id: str, lease_seconds: int = 300) -> datetime:
+    """Extend an owned processing lease for a long-running handler.
+
+    Handlers that may exceed the original lease should call this between bounded
+    work units. Renewal never changes attempt counts or event payloads.
+    """
+    if not worker_id.strip():
+        raise ValueError("worker_id is required")
+    if lease_seconds < 30 or lease_seconds > 3600:
+        raise ValueError("lease_seconds must be between 30 and 3600")
+    now = datetime.now(timezone.utc)
+    with session_scope() as session:
+        item = session.scalar(select(OutboxEvent).where(
+            OutboxEvent.id == event_id,
+            OutboxEvent.status == "processing",
+            OutboxEvent.worker_id == worker_id,
+        ).with_for_update())
+        if item is None:
+            raise RuntimeError("Outbox lease is no longer owned by this worker.")
+        item.locked_at = now
+    return now
