@@ -60,3 +60,33 @@ def test_private_storage_upload_uses_private_object_and_checksum():
     assert store.presigned_get(result.key, 300) == "https://private.example/signed"
     store.delete(result.key)
     assert client.deleted["Key"] == result.key
+
+
+def test_sqlite_snapshot_dry_run_never_needs_postgres(tmp_path, monkeypatch):
+    import sqlite3
+    from scripts.import_sqlite_snapshot import snapshot
+    source = tmp_path / "pilot.db"
+    with sqlite3.connect(source) as conn:
+        conn.execute("CREATE TABLE candidates (id INTEGER PRIMARY KEY, name TEXT)")
+        conn.execute("INSERT INTO candidates(id,name) VALUES(1,'Synthetic Candidate')")
+    monkeypatch.setenv("RECRU_DATABASE_BACKEND", "postgres")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    report = snapshot(str(source), apply=False)
+    assert report["mode"] == "dry_run"
+    assert report["total_rows"] == 1
+    assert report["tables"][0]["table"] == "candidates"
+    assert report["tables"][0]["rows"] == 1
+
+def test_alembic_initial_migration_runs_on_disposable_sqlite(tmp_path, monkeypatch):
+    import subprocess, sys
+    db_path = tmp_path / "migration-test.db"
+    env = os.environ.copy()
+    env["DATABASE_URL"] = f"sqlite:///{db_path}"
+    result = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=os.path.dirname(os.path.dirname(__file__)), env=env,
+        capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    import sqlite3
+    with sqlite3.connect(db_path) as conn:
+        tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"app_users", "jobs", "candidates", "outbox_events", "legacy_import_rows"} <= tables
