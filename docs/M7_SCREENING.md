@@ -26,4 +26,4 @@
 
 ## Validation
 
-The current tests use synthetic candidates and a disposable SQLAlchemy SQLite database. A successful CI run validates API behavior and ORM constraints, not a live PostgreSQL deployment.
+GitHub Actions run #201 passed 32 tests, Python compile, application import and 121 route registration checks. Tests use synthetic candidates and a disposable SQLAlchemy SQLite database; this validates API behavior and ORM constraints, not a live PostgreSQL deployment.
