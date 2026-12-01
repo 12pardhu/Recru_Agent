@@ -141,6 +141,7 @@ Acceptance: placement is only recorded after required offer and joining conditio
 Acceptance: dashboard totals reconcile with database facts and never use placeholder success metrics. [Current implementation](M11_ANALYTICS.md).
 
 ### M12 — Orchestration and production readiness
+- [x] Add transactional outbox worker foundation with lease ownership, retry/backoff, stale-lease recovery, max-attempt dead-lettering and injected handler allowlist.
 - [ ] Add LangGraph workflows with durable PostgreSQL checkpoints.
 - [ ] Add Celery workers and Redis-compatible broker.
 - [ ] Add scheduled and concurrent multi-JD execution.
@@ -150,7 +151,7 @@ Acceptance: dashboard totals reconcile with database facts and never use placeho
 - [ ] Add load, security, backup/restore and end-to-end tests.
 - [ ] Review Render Blueprint, service plans and monthly cost before provisioning.
 - [ ] Obtain explicit production release approval.
-Acceptance: all critical workflow scenarios pass on the production-like deployment; security, privacy, observability and recovery gates are signed off.
+Acceptance: all critical workflow scenarios pass on the production-like deployment; security, privacy, observability and recovery gates are signed off. [Current implementation](M12_ORCHESTRATION.md).
 
 ## Release sequence
 
