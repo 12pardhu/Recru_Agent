@@ -45,7 +45,7 @@ Append rows; do not delete prior results.
 
 | Test ID | Milestone | Environment / commit | Actual result | Status | Severity | Root cause | Fix | Retest |
 |---|---|---|---|---|---|---|---|---|
-| M0-CI-001 | M0 | Authentication regression suite + compile/import smoke | PASS | — | GitHub Actions run #42: 6 tests passed; Python compile passed; 100 routes registered; commit `a073a94b4797bab37e0a9f772fc1959836eadbde`. | — |\n| PH14-CI-001 | M1–M4 | JD preview, resume validation, explainable matching, source catalog; full pytest/compile/import/route suite | PASS | — | GitHub Actions run #56: 12 tests passed; Python compile passed; application import and Phase 1–4 route checks passed; commit `2e0da6686f1c818fe22f50de7c09dc0d25fbe03a`. | — |
+| M0-CI-001 | M0 | Authentication regression suite + compile/import smoke | PASS | — | GitHub Actions run #42: 6 tests passed; Python compile passed; 100 routes registered; commit `a073a94b4797bab37e0a9f772fc1959836eadbde`. | — |\n| PH14-CI-001 | M1–M4 | JD preview, resume validation, explainable matching, source catalog; full pytest/compile/import/route suite | PASS | — | GitHub Actions run #68: 12 tests passed; Python compile passed; application import and Phase 1–4 route checks passed; commit `ae76d57e425fc8bafeb58bbc0a23b8c41f82d36d`. | — |
 
 ## Defect register
 
