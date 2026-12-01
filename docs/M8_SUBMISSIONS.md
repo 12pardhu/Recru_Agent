@@ -22,4 +22,4 @@
 
 ## Validation
 
-CI run #237 validates the canonical submission API against synthetic fixtures and a disposable SQLAlchemy SQLite database. This is not evidence of a production PostgreSQL cutover.
+GitHub Actions run #237 passed 33 tests, Python compile, application import and 130 route-registration checks. The canonical submission API was exercised against synthetic fixtures and a disposable SQLAlchemy SQLite database. This is not evidence of a production PostgreSQL cutover.
