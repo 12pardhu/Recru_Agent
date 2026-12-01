@@ -44,3 +44,11 @@ def test_webhook_hmac_verification_and_tamper_detection():
     assert not verify_hmac_webhook(secret=secret, body=body + b" ", signature="sha256=" + signature)
     assert not verify_hmac_webhook(secret=secret, body=body, signature="invalid")
     assert not verify_hmac_webhook(secret="", body=body, signature="sha256=" + signature)
+
+def test_calendar_event_rejects_unknown_iana_timezone():
+    with pytest.raises(ValueError, match="IANA timezone"):
+        build_calendar_event(
+            interview_id=9, summary="Technical interview",
+            starts_at=datetime(2026, 12, 2, 15, 0, tzinfo=timezone.utc),
+            duration_minutes=60, timezone_name="Mars/Olympus",
+        )
