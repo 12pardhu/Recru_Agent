@@ -395,3 +395,6 @@ app.include_router(auth_router)
 app.include_router(privacy_router)
 app.include_router(requirement_intake_router)
 app.include_router(platform_sourcing_router)
+
+from phase1_4 import router as phase1_4_router
+app.include_router(phase1_4_router)
