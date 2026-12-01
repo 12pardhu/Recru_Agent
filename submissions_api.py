@@ -269,6 +269,32 @@ def approve_submission(submission_id: int, request: Request):
             if expiry.tzinfo is None: expiry = expiry.replace(tzinfo=timezone.utc)
             if expiry <= datetime.now(timezone.utc):
                 raise HTTPException(409, "Client-specific submission consent has expired.")
+        screening = session.get(ScreeningSession, item.screening_session_id)
+        job = session.get(Job, item.job_id)
+        client = session.get(Client, item.client_id)
+        if not screening or screening.status != "Completed" or screening.submission_consent != "Yes":
+            raise HTTPException(409, "Completed screening and candidate-confirmed Yes consent are required.")
+        if not job or job.status != "Confirmed" or not client or client.status != "Active":
+            raise HTTPException(409, "The job must remain confirmed and the client active.")
+        qualification = session.scalar(select(QualificationRecord).where(
+            QualificationRecord.candidate_id == item.candidate_id,
+            QualificationRecord.job_id == item.job_id
+        ).order_by(QualificationRecord.created_at.desc(), QualificationRecord.id.desc()).limit(1))
+        if not qualification or qualification.screening_session_id != screening.id or qualification.recruiter_decision != "Proceed to Client Submission":
+            raise HTTPException(409, "Latest recruiter qualification no longer permits client submission.")
+        if screening.rtr_required:
+            rtr = session.scalar(select(CandidateRTRRecord).where(
+                CandidateRTRRecord.candidate_id == item.candidate_id,
+                CandidateRTRRecord.job_id == item.job_id,
+                CandidateRTRRecord.screening_session_id == screening.id
+            ).order_by(CandidateRTRRecord.requested_at.desc(), CandidateRTRRecord.id.desc()).limit(1))
+            if not rtr or rtr.status != "Signed" or not rtr.evidence_reference.strip():
+                raise HTTPException(409, "A signed, job-specific RTR with evidence is required.")
+            if rtr.expires_at:
+                rtr_expiry = rtr.expires_at
+                if rtr_expiry.tzinfo is None: rtr_expiry = rtr_expiry.replace(tzinfo=timezone.utc)
+                if rtr_expiry <= datetime.now(timezone.utc):
+                    raise HTTPException(409, "The job-specific RTR has expired.")
         item.status = "Approved"; item.approved_by = None; item.approved_at = datetime.now(timezone.utc)
         session.add(SubmissionEvent(submission_id=item.id, event_type="submission_approved",
             details={"approver_username": actor["username"], "approver_role": actor["role"]}))
@@ -297,6 +323,32 @@ def mark_manually_submitted(submission_id: int, payload: dict, request: Request)
             if expiry.tzinfo is None: expiry = expiry.replace(tzinfo=timezone.utc)
             if expiry <= datetime.now(timezone.utc):
                 raise HTTPException(409, "Client-specific submission consent has expired.")
+        screening = session.get(ScreeningSession, item.screening_session_id)
+        job = session.get(Job, item.job_id)
+        client = session.get(Client, item.client_id)
+        if not screening or screening.status != "Completed" or screening.submission_consent != "Yes":
+            raise HTTPException(409, "Completed screening and candidate-confirmed Yes consent are required.")
+        if not job or job.status != "Confirmed" or not client or client.status != "Active":
+            raise HTTPException(409, "The job must remain confirmed and the client active.")
+        qualification = session.scalar(select(QualificationRecord).where(
+            QualificationRecord.candidate_id == item.candidate_id,
+            QualificationRecord.job_id == item.job_id
+        ).order_by(QualificationRecord.created_at.desc(), QualificationRecord.id.desc()).limit(1))
+        if not qualification or qualification.screening_session_id != screening.id or qualification.recruiter_decision != "Proceed to Client Submission":
+            raise HTTPException(409, "Latest recruiter qualification no longer permits client submission.")
+        if screening.rtr_required:
+            rtr = session.scalar(select(CandidateRTRRecord).where(
+                CandidateRTRRecord.candidate_id == item.candidate_id,
+                CandidateRTRRecord.job_id == item.job_id,
+                CandidateRTRRecord.screening_session_id == screening.id
+            ).order_by(CandidateRTRRecord.requested_at.desc(), CandidateRTRRecord.id.desc()).limit(1))
+            if not rtr or rtr.status != "Signed" or not rtr.evidence_reference.strip():
+                raise HTTPException(409, "A signed, job-specific RTR with evidence is required.")
+            if rtr.expires_at:
+                rtr_expiry = rtr.expires_at
+                if rtr_expiry.tzinfo is None: rtr_expiry = rtr_expiry.replace(tzinfo=timezone.utc)
+                if rtr_expiry <= datetime.now(timezone.utc):
+                    raise HTTPException(409, "The job-specific RTR has expired.")
         item.status = "Manually Submitted"; item.submitted_at = datetime.now(timezone.utc)
         session.add(SubmissionEvent(submission_id=item.id, event_type="manually_submitted",
             details={"recorded_by": actor["username"], "external_send": False}))
