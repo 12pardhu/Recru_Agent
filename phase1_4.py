@@ -221,7 +221,7 @@ def match_explain(job: dict, candidate: dict, weights: dict[str, float]) -> dict
     missing = [x for x in required if _skill_key(x) not in cskills]
     w = float(weights.get("mandatory_skills", 0))
     add("mandatory_skills", w * len(matched) / len(required) if required else 0,
-        {"matched": matched, "missing_from_record": missing, "note": "Record presence is not proof of proficiency."}, True)
+        {"matched": matched, "missing_from_record": missing, "note": "Record presence is not proof of proficiency."}, bool(required))
 
     exp_required = job.get("min_experience")
     exp_actual = candidate.get("experience")
@@ -241,7 +241,7 @@ def match_explain(job: dict, candidate: dict, weights: dict[str, float]) -> dict
     auth_confirmed = candidate.get("work_auth_confirmed") == "Candidate confirmed"
     required_auth = _tokens(job.get("work_auth"))
     auth_match = auth_confirmed and (not required_auth or auth.lower() in [x.lower() for x in required_auth] or (auth.lower() == "stem opt" and "opt" in [x.lower() for x in required_auth]))
-    add("work_authorization", w if auth_match else 0, {"required": required_auth, "candidate": auth if auth_confirmed else "Unknown/unconfirmed", "requires candidate confirmation"})
+    add("work_authorization", w if auth_match else 0, {"required": required_auth, "candidate": auth if auth_confirmed else "Unknown/unconfirmed", "note": "Requires candidate confirmation."})
 
     w = float(weights.get("employment_type", 0))
     pref = str(candidate.get("employment_preference") or "Unknown")
