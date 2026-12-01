@@ -28,7 +28,7 @@ def snapshot(sqlite_path: str, *, apply: bool = False):
         tables = [r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
                   if r[0] not in EXCLUDED and not r[0].startswith("sqlite_")]
         report = []
-        engine = get_engine()
+        engine = get_engine() if apply else None
         for table in tables:
             rows = src.execute(f'SELECT * FROM "{table}"').fetchall()
             table_report = {"table": table, "rows": len(rows), "inserted": 0, "already_present": 0}
