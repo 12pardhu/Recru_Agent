@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import hmac
 from typing import Any, Mapping, Protocol
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 class CalendarProviderError(RuntimeError):
     """Calendar provider failure."""
@@ -58,6 +59,10 @@ def build_calendar_event(*, interview_id: int, summary: str, starts_at: datetime
         raise ValueError("summary is required")
     if not 15 <= duration_minutes <= 480:
         raise ValueError("duration_minutes must be between 15 and 480")
+    try:
+        ZoneInfo(timezone_name)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("timezone_name must be a valid IANA timezone") from None
     start = normalize_provider_datetime(starts_at)
     from datetime import timedelta
     end = start + timedelta(minutes=duration_minutes)
