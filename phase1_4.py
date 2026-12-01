@@ -277,6 +277,84 @@ def preview_jd(payload: JDPreviewRequest):
     return jd_preview(payload.jd_text, payload.use_llm)
 
 
+class AssistedPlanIn(BaseModel):
+    job_id: int
+    source_keys: list[str] = Field(default_factory=lambda: ["linkedin", "dice", "indeed", "monster"])
+    limit_per_source: int = Field(default=10, ge=1, le=50)
+
+
+@router.post("/sourcing/internal/search")
+def search_internal_candidates(payload: dict):
+    job_id = int(payload.get("job_id", 0))
+    limit = max(1, min(int(payload.get("limit", 50)), 100))
+    with connect() as c:
+        job = c.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        if not job:
+            raise HTTPException(404, "Job requirement not found.")
+        confirmed = c.execute("SELECT id FROM job_versions WHERE job_id=? LIMIT 1", (job_id,)).fetchone()
+        if not confirmed:
+            raise HTTPException(409, "Confirm the job requirement before internal sourcing.")
+        candidates = [dict(row) for row in c.execute("SELECT * FROM candidates ORDER BY id DESC LIMIT 1000").fetchall()]
+    required = {_skill_key(x) for x in _tokens(job["skills"])}
+    locations = _tokens(job["location"])
+    results = []
+    for candidate in candidates:
+        skills = {_skill_key(x) for x in _tokens(candidate.get("skills"))}
+        overlap = sorted(required & skills)
+        location = str(candidate.get("location") or "")
+        location_match = not locations or any(re.sub(r"[^a-z0-9]", "", x.lower()) in re.sub(r"[^a-z0-9]", "", location.lower()) for x in locations)
+        if required and not overlap:
+            continue
+        if not location_match:
+            continue
+        results.append({"candidate_id": candidate["id"], "name": candidate["name"],
+                        "location": location, "matched_skills": overlap,
+                        "missing_skills": sorted(required - skills),
+                        "source_type": candidate.get("source_type", "Internal"),
+                        "source_url": candidate.get("source_url", ""),
+                        "review_required": True})
+        if len(results) >= limit:
+            break
+    return {"job_id": job_id, "source": "internal_database",
+            "result_count": len(results), "results": results,
+            "notice": "Internal search is a discovery aid; confirm candidate interest, availability and all qualifications directly."}
+
+
+@router.post("/sourcing/assisted-plan")
+def create_assisted_plan(payload: AssistedPlanIn):
+    with connect() as c:
+        job = c.execute("SELECT * FROM jobs WHERE id=?", (payload.job_id,)).fetchone()
+        if not job:
+            raise HTTPException(404, "Job requirement not found.")
+        if not c.execute("SELECT id FROM job_versions WHERE job_id=? LIMIT 1", (payload.job_id,)).fetchone():
+            raise HTTPException(409, "Confirm the job requirement before sourcing.")
+    unknown = sorted(set(payload.source_keys) - set(SOURCES))
+    if unknown:
+        raise HTTPException(400, "Unknown sources: " + ", ".join(unknown))
+    role = str(job["title"] or "")
+    skills = ", ".join(_tokens(job["skills"])[:6])
+    locations = _tokens(job["location"]) or [""]
+    plans = []
+    for source_key in payload.source_keys:
+        source = SOURCES[source_key]
+        for location in locations:
+            query = " ".join(x for x in (role, skills, location, "open to work") if x)
+            q, loc = quote_plus(query), quote_plus(location)
+            urls = {
+                "linkedin": "https://www.linkedin.com/search/results/people/?keywords=" + q,
+                "dice": "https://www.dice.com/jobs?q=" + q + ("&location=" + loc if loc else ""),
+                "indeed": "https://www.indeed.com/jobs?q=" + q + ("&l=" + loc if loc else ""),
+                "monster": "https://www.monster.com/jobs/search/?q=" + q + ("&where=" + loc if loc else ""),
+            }
+            plans.append({"source_key": source_key, "source": source["label"],
+                          "mode": source["mode"], "location": location or "All locations",
+                          "query": query, "url": urls.get(source_key),
+                          "limit_per_source": payload.limit_per_source,
+                          "policy": source["policy"]})
+    return {"job_id": payload.job_id, "plans": plans,
+            "notice": "External profiles are not scraped or imported. Recruiter must use an authorized platform account and record reviewed evidence."}
+
+
 @router.get("/sourcing/connectors")
 def list_connectors():
     return {"connectors": [{"key": k, **v, "enabled": k in {"linkedin", "dice", "indeed", "monster", "internal", "referral", "resume_submission"}} for k, v in SOURCES.items()],
