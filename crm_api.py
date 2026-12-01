@@ -145,3 +145,19 @@ def create_candidate(payload: CandidateCreate, request: Request):
         session.add(item); session.flush()
         return _candidate(item)
     return _run(action)
+
+@router.post("/jobs/{job_id}/confirm")
+def confirm_job(job_id: int, request: Request):
+    actor = _actor(request)
+    if actor.get("role") not in {"reviewer", "admin"}:
+        raise HTTPException(403, "A reviewer or administrator must confirm a job requirement.")
+    def action(session):
+        item = session.get(Job, job_id)
+        if not item: raise HTTPException(404, "Job requirement not found.")
+        if not item.title.strip(): raise HTTPException(409, "A job title is required before confirmation.")
+        if not item.skills.strip() and not item.jd_text.strip():
+            raise HTTPException(409, "Add required skills or the original job description before confirmation.")
+        item.status = "Confirmed"
+        return {"id": item.id, "status": item.status,
+            "message": "Job requirement confirmed. Candidate screening can now begin."}
+    return _run(action)
