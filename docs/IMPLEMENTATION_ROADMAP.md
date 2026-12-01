@@ -133,12 +133,12 @@ Existing: pipeline, offers and follow-up modules.
 Acceptance: placement is only recorded after required offer and joining conditions are confirmed. [Current implementation](M10_PLACEMENT.md).
 
 ### M11 — Analytics
-- [ ] Build metrics from canonical database events.
-- [ ] Add sourcing, response, screening, submission, interview and placement funnels.
-- [ ] Add job/vendor/source/time-period filters.
+- [x] Add reviewer/admin-only canonical recruiting funnel API using persisted jobs, candidates, source observations, screening, submissions, interviews and offers.
+- [x] Add UTC date-range filtering, candidate-source and job-status breakdowns, and clearly qualified operational conversion ratios.
+- [ ] Add job/vendor/source filter dimensions and downloadable reports.
 - [ ] Add agent reliability, latency, cost and failure metrics.
-- [ ] Add export and permission tests.
-Acceptance: dashboard totals reconcile with database facts and never use placeholder success metrics.
+- [ ] Add dashboard integration and PostgreSQL reconciliation/export tests.
+Acceptance: dashboard totals reconcile with database facts and never use placeholder success metrics. [Current implementation](M11_ANALYTICS.md).
 
 ### M12 — Orchestration and production readiness
 - [ ] Add LangGraph workflows with durable PostgreSQL checkpoints.
