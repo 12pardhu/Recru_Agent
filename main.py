@@ -371,6 +371,7 @@ from crm_api import router as crm_router
 from screening_api import router as persistent_screening_router
 from submissions_api import router as persistent_submissions_router
 from canonical_interviews_placements import router as canonical_interviews_placements_router
+from placement_followups import router as placement_followups_router
 from analytics_api import router as analytics_router
 from outreach_api import router as outreach_router
 from screening import router as screening_router
@@ -393,6 +394,7 @@ app.include_router(crm_router)
 app.include_router(persistent_screening_router)
 app.include_router(persistent_submissions_router)
 app.include_router(canonical_interviews_placements_router)
+app.include_router(placement_followups_router)
 app.include_router(analytics_router)
 app.include_router(outreach_router)
 app.include_router(screening_router)
