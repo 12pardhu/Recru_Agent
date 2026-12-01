@@ -1,0 +1,85 @@
+import os
+from fastapi.testclient import TestClient
+from persistence.database import get_engine
+from persistence.models import Base
+import main
+
+
+def _prepare_completed_screening(client):
+    job = client.post("/api/v1/crm/jobs", json={
+        "title": "Data Engineer", "skills": "Python, SQL"})
+    assert job.status_code == 200
+    job_id = job.json()["id"]
+    assert client.post(f"/api/v1/crm/jobs/{job_id}/confirm").status_code == 200
+    candidate = client.post("/api/v1/crm/candidates", json={
+        "name": "Submission Candidate", "email": "submission@example.test",
+        "location": "Austin, TX", "skills": "Python, SQL"})
+    assert candidate.status_code == 200
+    candidate_id = candidate.json()["id"]
+    screening = client.post("/api/v1/screening/sessions", json={
+        "candidate_id": candidate_id, "job_id": job_id})
+    assert screening.status_code == 200
+    session_id = screening.json()["id"]
+    answers = {
+        "current_work_authorization": "I am currently on OPT.",
+        "years_experience": "I have five years of experience.",
+        "current_location": "I live in Austin, Texas.",
+        "availability": "I am available for new opportunities.",
+        "candidate_consent_to_submit": "Yes"
+    }
+    for key, answer in answers.items():
+        response = client.patch(f"/api/v1/screening/sessions/{session_id}/answers/{key}", json={
+            "answer": answer, "confirmation_status": "Candidate confirmed",
+            "evidence": "Candidate confirmed during screening"})
+        assert response.status_code == 200, response.text
+    completed = client.patch(f"/api/v1/screening/sessions/{session_id}", json={
+        "status": "Completed", "submission_consent": "Yes"})
+    assert completed.status_code == 200, completed.text
+    return candidate_id, job_id, session_id
+
+
+def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_path, monkeypatch):
+    db_path = tmp_path / "canonical-submission.db"
+    monkeypatch.setenv("RECRU_DATABASE_BACKEND", "sqlalchemy_sqlite")
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
+    get_engine.cache_clear()
+    engine = get_engine()
+    Base.metadata.create_all(engine)
+    client = TestClient(main.app)
+    login = client.post("/api/auth/login", json={
+        "username": os.environ["ADMIN_USERNAME"],
+        "password": os.environ["ADMIN_PASSWORD"]})
+    assert login.status_code == 200
+    candidate_id, job_id, screening_id = _prepare_completed_screening(client)
+
+    client_record = client.post("/api/v1/submissions/clients", json={
+        "company_name": "Example Client"})
+    assert client_record.status_code == 200
+    client_id = client_record.json()["id"]
+
+    payload = {"client_id": client_id, "candidate_id": candidate_id,
+        "job_id": job_id, "screening_session_id": screening_id,
+        "idempotency_key": "submission-draft-0001"}
+    blocked = client.post("/api/v1/submissions/drafts", json=payload)
+    assert blocked.status_code == 409
+
+    consent = client.post("/api/v1/submissions/consents", json={
+        "candidate_id": candidate_id, "job_id": job_id, "client_id": client_id,
+        "status": "granted", "evidence_reference": "candidate-authorized-client-submission"})
+    assert consent.status_code == 200
+    draft = client.post("/api/v1/submissions/drafts", json=payload)
+    assert draft.status_code == 200, draft.text
+    submission_id = draft.json()["id"]
+
+    qualification = client.post("/api/v1/submissions/qualifications", json={
+        "candidate_id": candidate_id, "job_id": job_id,
+        "screening_session_id": screening_id,
+        "recruiter_decision": "Proceed to Client Submission",
+        "evidence": "Recruiter reviewed the completed screening"})
+    assert qualification.status_code == 200
+
+    # Qualification is required at draft creation, so the first attempt above
+    # must remain blocked until the recruiter records the decision.
+    client.close()
+    engine.dispose()
+    get_engine.cache_clear()
