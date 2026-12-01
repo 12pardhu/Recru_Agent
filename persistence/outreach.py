@@ -44,12 +44,13 @@ def suppress_candidate(session: Session, *, candidate_id: int, channel: str, rea
     return item
 
 def _permission(session: Session, candidate_id: int, channel: str, purpose: str):
-    return session.scalar(select(CandidateContactPermission).where(
+    item = session.scalar(select(CandidateContactPermission).where(
         CandidateContactPermission.candidate_id == candidate_id,
         CandidateContactPermission.channel == channel,
-        CandidateContactPermission.purpose == purpose,
-        CandidateContactPermission.permission_status == "granted"
-    ).order_by(CandidateContactPermission.captured_at.desc()).limit(1))
+        CandidateContactPermission.purpose == purpose
+    ).order_by(CandidateContactPermission.captured_at.desc(),
+               CandidateContactPermission.id.desc()).limit(1))
+    return item if item and item.permission_status == "granted" else None
 
 def _candidate_channel_allowed(candidate: Candidate, channel: str):
     preference = (candidate.contact_preference or "unknown").strip().lower()
@@ -114,6 +115,8 @@ def approve_message(session: Session, message: OutreachMessage, *, approver_id: 
     candidate = session.get(Candidate, message.candidate_id)
     if candidate.do_not_contact or _suppressed(session, message.candidate_id, message.channel):
         raise OutreachError("Candidate is suppressed; approval is blocked.")
+    if not _candidate_channel_allowed(candidate, message.channel):
+        raise OutreachError("The candidate’s recorded contact preference no longer allows this channel.")
     message.status = "approved"; message.approval_user_id = approver_id
     message.approved_at = datetime.now(timezone.utc)
     session.add(OutreachEvent(message_id=message.id, event_type="approved", details={"approver_id": approver_id}))
