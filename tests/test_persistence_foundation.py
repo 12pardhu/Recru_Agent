@@ -89,7 +89,7 @@ def test_alembic_initial_migration_runs_on_disposable_sqlite(tmp_path, monkeypat
     import sqlite3
     with sqlite3.connect(db_path) as conn:
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    assert {"app_users", "jobs", "candidates", "outbox_events", "legacy_import_rows"} <= tables
+    assert {"app_users", "auth_sessions", "auth_login_attempts", "audit_events", "jobs", "candidates", "outbox_events", "legacy_import_rows"} <= tables
 
 
 def test_legacy_binary_snapshot_uses_base64_not_hex():
@@ -97,3 +97,30 @@ def test_legacy_binary_snapshot_uses_base64_not_hex():
     import base64
     encoded = json_value(b"resume")
     assert encoded["__bytes_base64__"] == base64.b64encode(b"resume").decode("ascii")
+
+
+
+def test_auth_persistence_models_preserve_security_audit_fields(tmp_path):
+    from datetime import datetime, timezone
+    from persistence.models import User, AuthSession, AuthLoginAttempt, AuditEvent
+    engine = create_engine(f"sqlite:///{tmp_path/'auth-models.db'}")
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(engine, expire_on_commit=False)
+    with Session.begin() as session:
+        user = User(username="recruiter-test", password_salt="salt", password_hash="hash", role="recruiter")
+        session.add(user)
+        session.flush()
+        session.add(AuthSession(user_id=user.id, token_hash="a" * 64,
+            expires_at=datetime.now(timezone.utc), created_at=datetime.now(timezone.utc)))
+        session.add(AuthLoginAttempt(ip_address="127.0.0.1", success=False,
+            attempted_at=datetime.now(timezone.utc)))
+        session.add(AuditEvent(user_id=user.id, username=user.username, role=user.role,
+            method="POST", path="/api/auth/login", status_code=401,
+            created_at=datetime.now(timezone.utc)))
+    with Session() as session:
+        assert session.scalar(select(User).where(User.username == "recruiter-test")) is not None
+        assert session.scalar(select(AuthSession)) is not None
+        assert session.scalar(select(AuthLoginAttempt)).success is False
+        event = session.scalar(select(AuditEvent))
+        assert event.path == "/api/auth/login" and event.status_code == 401
+    engine.dispose()
