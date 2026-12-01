@@ -40,7 +40,7 @@ def test_canonical_crm_api_persists_jobs_and_candidates(tmp_path, monkeypatch):
     assert candidate.json()["open_to_work"] == "Yes"
     assert "resume_text" not in candidate.json()
 
-    listed = client.get("/api/v1/crm/candidates?location=Texas&open_to_work=Yes")
+    listed = client.get("/api/v1/crm/candidates?location=Dallas&open_to_work=Yes")
     assert listed.status_code == 200 and len(listed.json()) == 1
     assert listed.json()[0]["email"] == "one@example.test"
     client.close()
