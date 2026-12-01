@@ -79,4 +79,4 @@ Do not mark PASS based solely on successful compilation, route registration, a U
 
 | M8-CI-001 | M8 | Canonical client consent, qualification, RTR, submission draft, independent approval, withdrawal recheck and manual handoff recording | PASS | — | GitHub Actions run #237: 33 tests passed; Python compile passed; application import succeeded and 130 routes registered; commit 22818b59af6aa6089ae302f7355161d3d58aa65f. Synthetic disposable SQLite integration only; live PostgreSQL and external client transmission are NOT RUN. | — |
 
-| M8-CI-001 | M8 | Canonical client consent, qualification, RTR, submission draft, independent approval, withdrawal recheck and manual handoff recording | PASS | — | GitHub Actions run #237: 33 tests passed; Python compile passed; application import succeeded and 130 routes registered; commit 22818b59af6aa6089ae302f7355161d3d58aa65f. Synthetic disposable SQLite integration only; live PostgreSQL and external client transmission are NOT RUN. | — |
+
