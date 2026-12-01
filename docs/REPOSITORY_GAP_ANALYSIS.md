@@ -90,6 +90,12 @@ The Render events query returned no events and the queried CPU/memory/request me
 Severity: Medium  
 Required action: verify health endpoint and deploy state in the dashboard; configure structured application logs, error monitoring, alerts and health checks.
 
+## Status after initial cloud-foundation work
+
+- A separate branch, `feature/ultimate-cloud-foundation`, now contains fail-closed API session enforcement.
+- Six automated authentication tests pass on commit `5e14ae6107ed5c07e1b9ee7de7c4409e367cf227`; Python compile and 100-route import checks also pass in GitHub Actions run #36.
+- This fixes GAP-001 on the isolated development branch only. The existing Render service still deploys `feature/multi-platform-sourcing`, where the pilot authentication bypass remains. Do not enter real data or assume the live service is protected.
+
 ## Branch and deployment safety
 
 - Existing Render service remains connected to `feature/multi-platform-sourcing`.
