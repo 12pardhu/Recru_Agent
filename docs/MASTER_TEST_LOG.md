@@ -80,3 +80,5 @@ Do not mark PASS based solely on successful compilation, route registration, a U
 | M8-CI-001 | M8 | Canonical client consent, qualification, RTR, submission draft, independent approval, withdrawal recheck and manual handoff recording | PASS | — | GitHub Actions run #237: 33 tests passed; Python compile passed; application import succeeded and 130 routes registered; commit 22818b59af6aa6089ae302f7355161d3d58aa65f. Synthetic disposable SQLite integration only; live PostgreSQL and external client transmission are NOT RUN. | — |
 
 
+
+| M9–M12-CI-001 | M9–M12 | Canonical interview scheduling (timezone/DST/duplicate rounds), feedback, offer acceptance evidence, onboarding/joining gates, funnel analytics and outbox worker completion/dead-letter | PASS | — | GitHub Actions run #304: 35 tests passed; Python compile passed; application import succeeded and 136 routes registered; commit ad83f73924948a99387863ed5b59d7fac28734ed. Synthetic disposable SQLite only; live PostgreSQL, calendar/provider sandbox and running worker service are NOT RUN. | — |
