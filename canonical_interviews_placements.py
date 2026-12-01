@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from persistence.database import session_scope
-from persistence.models import (ClientSubmission, CanonicalInterview, CanonicalInterviewEvent,
-    CanonicalOffer, CanonicalOfferEvent)
+from persistence.models import (ClientSubmission, CandidateSubmissionConsent,
+    CanonicalInterview, CanonicalInterviewEvent, CanonicalOffer, CanonicalOfferEvent)
 
 router = APIRouter(prefix="/api/v1", tags=["Canonical Interviews and Placement"])
 
@@ -76,6 +76,21 @@ class InterviewUpdate(BaseModel):
     outcome: str | None = None
     feedback: str | None = None
 
+def _assert_current_consent(session, submission):
+    consent=session.scalar(select(CandidateSubmissionConsent).where(
+        CandidateSubmissionConsent.candidate_id==submission.candidate_id,
+        CandidateSubmissionConsent.job_id==submission.job_id,
+        CandidateSubmissionConsent.client_id==submission.client_id
+    ).order_by(CandidateSubmissionConsent.captured_at.desc(),
+               CandidateSubmissionConsent.id.desc()).limit(1))
+    if not consent or consent.status!="granted":
+        raise HTTPException(409,"Current candidate consent for this client and role is required.")
+    if consent.expires_at:
+        expiry=consent.expires_at
+        if expiry.tzinfo is None: expiry=expiry.replace(tzinfo=timezone.utc)
+        if expiry<=datetime.now(timezone.utc):
+            raise HTTPException(409,"Candidate consent for this client and role has expired.")
+
 def _interview(x):
     return {"id":x.id,"submission_id":x.submission_id,"round_number":x.round_number,
         "round_name":x.round_name,"scheduled_at":x.scheduled_at,"timezone":x.timezone_name,
@@ -100,6 +115,7 @@ def create_interview(payload: InterviewCreate, request: Request):
             raise HTTPException(409,"Only a manually submitted client profile can be scheduled for an interview.")
         if sub.consent_snapshot != "Yes":
             raise HTTPException(409,"Candidate submission consent is missing.")
+        _assert_current_consent(session,sub)
         existing = session.scalar(select(CanonicalInterview.id).where(
             CanonicalInterview.submission_id == sub.id,
             CanonicalInterview.round_number == payload.round_number))
@@ -233,6 +249,7 @@ def create_offer(payload:OfferCreate,request:Request):
     def action(s):
         sub=s.get(ClientSubmission,payload.submission_id)
         if not sub or sub.status!="Manually Submitted": raise HTTPException(409,"An offer requires a manually submitted client profile.")
+        _assert_current_consent(s,sub)
         if s.scalar(select(CanonicalOffer.id).where(CanonicalOffer.submission_id==sub.id)): raise HTTPException(409,"An offer already exists for this submission.")
         latest=s.scalar(select(CanonicalInterview).where(CanonicalInterview.submission_id==sub.id).order_by(CanonicalInterview.round_number.desc()).limit(1))
         if not latest or latest.status!="Completed" or latest.outcome not in {"Hire","Strong Hire"}:
