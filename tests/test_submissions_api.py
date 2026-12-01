@@ -135,7 +135,10 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
         "pay_frequency": "Annual", "work_arrangement": "Hybrid"})
     assert offer.status_code == 200, offer.text
     offer_id = offer.json()["id"]
-    accepted = client.patch(f"/api/v1/offers/{offer_id}", json={"offer_status": "Accepted"})
+    no_acceptance_evidence = client.patch(f"/api/v1/offers/{offer_id}", json={"offer_status": "Accepted"})
+    assert no_acceptance_evidence.status_code == 409
+    accepted = client.patch(f"/api/v1/offers/{offer_id}", json={
+        "offer_status": "Accepted", "acceptance_evidence": "Candidate confirmed acceptance by email on 2026-12-01"})
     assert accepted.status_code == 200 and accepted.json()["offer_status"] == "Accepted"
     incomplete = client.patch(f"/api/v1/offers/{offer_id}", json={
         "joining_status": "Joined", "joined_at": datetime.now().isoformat(),
