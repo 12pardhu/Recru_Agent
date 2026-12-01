@@ -181,9 +181,10 @@ def test_legacy_crm_migration_dry_run_and_idempotent_apply(tmp_path, monkeypatch
     assert applied["jobs"]["inserted"] == 1 and applied["candidates"]["inserted"] == 1
     again = migrate(str(source), apply=True)
     assert again["jobs"]["already_present"] == 1 and again["candidates"]["already_present"] == 1
-    with engine.connect() as conn:
-        job = conn.execute(select(Job).where(Job.id == 7)).scalar_one()
-        candidate = conn.execute(select(Candidate).where(Candidate.id == 12)).scalar_one()
+    from sqlalchemy.orm import Session
+    with Session(engine) as session:
+        job = session.scalar(select(Job).where(Job.id == 7))
+        candidate = session.scalar(select(Candidate).where(Candidate.id == 12))
         assert job.title == "Python Engineer" and job.source_mode == "both"
         assert candidate.name == "Legacy Candidate" and candidate.experience == 5.5
     engine.dispose()
