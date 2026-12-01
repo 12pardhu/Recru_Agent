@@ -30,3 +30,11 @@
 - Add durable LangGraph checkpointing and workflow-level human approval interrupts.
 - Run multi-worker PostgreSQL concurrency, recovery and production load tests.
 - Complete backup/restore, retention/deletion, threat-model and release approval.
+
+## Placement follow-up scheduling foundation
+
+- Added durable placement follow-up records and an IANA-timezone-aware API.
+- `enqueue_due_followups()` is the scheduler callable: it selects due open records under row locks and atomically creates one internal outbox event per follow-up.
+- Unique idempotency keys and the follow-up's outbox reference prevent duplicate enqueue on repeated runs.
+- The outbox event has no candidate contact data and has no default handler, so enqueueing cannot send a message.
+- A real scheduled service, worker deployment, operator controls and provider integration are still not configured.
