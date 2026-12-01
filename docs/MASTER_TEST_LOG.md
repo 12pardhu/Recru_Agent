@@ -82,3 +82,5 @@ Do not mark PASS based solely on successful compilation, route registration, a U
 
 
 | M9–M12-CI-001 | M9–M12 | Canonical interview scheduling (timezone/DST/duplicate rounds), feedback, offer acceptance evidence, onboarding/joining gates, funnel analytics and outbox worker completion/dead-letter | PASS | — | GitHub Actions run #304: 35 tests passed; Python compile passed; application import succeeded and 136 routes registered; commit ad83f73924948a99387863ed5b59d7fac28734ed. Synthetic disposable SQLite only; live PostgreSQL, calendar/provider sandbox and running worker service are NOT RUN. | — |
+
+| M9–M12-CI-002 | M9–M12 | Retest canonical interview and placement workflows including candidate consent withdrawal/regrant before interview scheduling, DST handling, duplicate rounds, feedback, offer acceptance evidence, joining gates, analytics and outbox worker | PASS | — | GitHub Actions run #311: 35 tests passed; Python compile passed; application import succeeded and 136 routes registered; commit b3655613643f3a93d210ff7fc20116f8d017e8c7. Synthetic disposable SQLite only; live PostgreSQL, calendar/provider sandbox and running worker service are NOT RUN. | — |
