@@ -105,7 +105,7 @@ def submit_for_approval(session: Session, message: OutreachMessage):
     session.add(OutreachEvent(message_id=message.id, event_type="submitted_for_approval", details={}))
     return message
 
-def approve_message(session: Session, message: OutreachMessage, *, approver_id: int, role: str):
+def approve_message(session: Session, message: OutreachMessage, *, approver_id: int | None, role: str, approver_username: str = ""):
     if role not in {"reviewer", "admin"}: raise OutreachError("A reviewer or administrator must approve outreach.", 403)
     if message.status != "pending_approval": raise OutreachError("Only pending messages can be approved.")
     permission = _permission(session, message.candidate_id, message.channel, message.purpose)
@@ -119,7 +119,7 @@ def approve_message(session: Session, message: OutreachMessage, *, approver_id: 
         raise OutreachError("The candidate’s recorded contact preference no longer allows this channel.")
     message.status = "approved"; message.approval_user_id = approver_id
     message.approved_at = datetime.now(timezone.utc)
-    session.add(OutreachEvent(message_id=message.id, event_type="approved", details={"approver_id": approver_id}))
+    session.add(OutreachEvent(message_id=message.id, event_type="approved", details={"approver_id": approver_id, "approver_username": approver_username}))
     return message
 
 def queue_message(session: Session, message: OutreachMessage, *, timezone_name: str,
