@@ -1,0 +1,153 @@
+# Recru Agent — Implementation Roadmap
+
+Status: Approved engineering plan; implementation not yet complete.  
+Working branch: `feature/ultimate-cloud-foundation`
+
+## Engineering principles
+
+- Extend the existing application; do not rewrite working workflows without evidence.
+- Keep current live pilot isolated from production migration work.
+- PostgreSQL is canonical for transactional/business data.
+- MongoDB stores flexible analysis artifacts, not competing canonical records.
+- Binary documents live in private object storage.
+- Every milestone has code, tests, documentation, observability and acceptance evidence.
+- Synthetic data only until production release gates pass.
+
+## Milestones
+
+### M0 — Architecture and security foundation
+- [ ] Isolate cloud work on this branch.
+- [ ] Restore session authentication enforcement in API middleware.
+- [ ] Add authorization tests for anonymous/recruiter/reviewer/admin roles.
+- [ ] Add automated API test harness and test fixtures.
+- [ ] Establish environment configuration validation and secret handling.
+- [ ] Add dependency/security scanning to CI.
+Acceptance: unauthenticated API requests fail closed; all current workflow routes are covered by automated access tests.
+
+### M1 — JD Intelligence
+Existing: upload/paste, deterministic extraction, evidence/review, quality checks and requirement versioning.
+- [ ] Add Pydantic structured extraction schema and schema-versioning.
+- [ ] Add optional OpenAI structured extraction behind a feature flag.
+- [ ] Preserve deterministic fallback and original JD.
+- [ ] Add evidence spans, confidence and unknown-field semantics.
+- [ ] Add extraction evaluation fixtures and golden tests.
+- [ ] Add recruiter-confirmation and revision API tests.
+Acceptance: supported JDs produce validated structured records; uncertain fields remain unknown and all confirmed changes are versioned.
+
+### M2 — Candidate Sourcing
+Existing: assisted platform search plans and manual profile capture.
+- [ ] Define source connector protocol and normalized source observation schema.
+- [ ] Unify LinkedIn, internal DB, portals, referrals, resume submissions and other authorized sources.
+- [ ] Keep LinkedIn recruiter-assisted unless approved API/partner capability is configured.
+- [ ] Add source attribution, freshness, pagination, rate limits and connector health.
+- [ ] Add duplicate resolution and cross-source candidate identity matching.
+- [ ] Add sourcing-run scheduler and per-source failure isolation.
+Acceptance: each enabled connector has an access policy, tests, provenance and failure handling; no prohibited scraping.
+
+### M3 — Resume Intelligence
+Existing: PDF/DOCX/TXT/MD upload and deterministic parsing.
+- [ ] Add object-storage interface and private file handling.
+- [ ] Add file signature/type/size validation and malware scanning hook.
+- [ ] Add OCR adapter for scanned documents where approved.
+- [ ] Add structured LLM extraction with source evidence and confidence.
+- [ ] Add resume versioning and extraction regression corpus.
+- [ ] Add candidate review/edit and data erasure tests.
+Acceptance: every extracted value is traceable to source text/page or marked unknown; originals remain private and deletable.
+
+### M4 — Candidate Matching
+Existing: deterministic qualification and explainable weighted matching.
+- [ ] Separate mandatory eligibility checks from relevance ranking.
+- [ ] Make weights configurable per job and versioned.
+- [ ] Add skill alias/semantic matching with evidence.
+- [ ] Add missing-evidence and contradictory-evidence handling.
+- [ ] Add recruiter feedback/evaluation dataset and precision/recall reports.
+- [ ] Prohibit protected/sensitive traits from ranking features.
+Acceptance: all match results explain evidence and limitations; no automatic rejection or hiring decision.
+
+### M5 — Candidate CRM and Data Platform
+- [ ] Create PostgreSQL schema and Alembic migrations.
+- [ ] Introduce central repository/service layer; remove module-level SQLite connection duplication.
+- [ ] Migrate users, jobs, candidates, sourcing, screening, consent, submissions, interviews, offers, placements and audit records.
+- [ ] Add MongoDB document model and canonical PostgreSQL foreign identifiers.
+- [ ] Add transactional outbox, idempotent consumers and reconciliation.
+- [ ] Add private object storage and signed download links.
+- [ ] Add backup/restore and retention/deletion tests.
+Acceptance: persistent relational records survive redeploy; cross-store failures recover without duplicate or lost records.
+
+### M6 — Outreach
+Existing: draft and manual communication workflow.
+- [ ] Add provider abstraction for authorized email and permitted messaging channels.
+- [ ] Add approval/autonomous modes by channel/campaign.
+- [ ] Add consent/contact-basis, opt-out suppression, quiet hours and rate limits.
+- [ ] Add idempotent send jobs and delivery/reply tracking.
+- [ ] Add template approval/versioning and audit events.
+- [ ] Add provider sandbox tests.
+Acceptance: autonomous sends only pass explicit policy gates; opt-outs suppress future sends; failures are visible and retry-safe.
+
+### M7 — Screening
+Existing: structured recruiter screening and candidate-confirmed answers.
+- [ ] Add AI-generated JD-specific question sets with recruiter-editable templates.
+- [ ] Add candidate-facing structured questionnaire/chat flow.
+- [ ] Preserve candidate-stated answers separately from recruiter conclusions.
+- [ ] Add transcript retention controls and consent.
+- [ ] Flag inconsistencies without making legal determinations.
+- [ ] Add screening completeness and sensitive-data minimization tests.
+Acceptance: complete evidence-backed screening report; no automated immigration eligibility decision.
+
+### M8 — Vendor/client submissions
+Existing: submission workflow and consent/RTR checks.
+- [ ] Add vendor/client directory and relationship mapping.
+- [ ] Add candidate/job/client-specific consent checks.
+- [ ] Add RTR requirements and expiry validation.
+- [ ] Add duplicate submission checks across end-client/vendor paths.
+- [ ] Generate submission packages from approved facts only.
+- [ ] Require authorized recruiter approval before external transmission.
+- [ ] Add submission idempotency and audit.
+Acceptance: no submission without required consent, RTR and approval; no duplicate active submission.
+
+### M9 — Interviews
+Existing: interview workflow and timezone support.
+- [ ] Add calendar provider integration.
+- [ ] Add availability negotiation and timezone-safe scheduling.
+- [ ] Add reminders, reschedule and cancellation.
+- [ ] Add interviewer feedback capture.
+- [ ] Add DST and duplicate-event tests.
+Acceptance: calendar events and recruiting records stay synchronized; duplicate invitations are prevented.
+
+### M10 — Placement
+Existing: pipeline, offers and follow-up modules.
+- [ ] Connect offer, acceptance, onboarding and joining states.
+- [ ] Add state transition rules and evidence.
+- [ ] Add recruiter/client/candidate follow-up scheduling.
+- [ ] Add withdrawal/no-show/declined-offer paths.
+- [ ] Add placement lifecycle tests.
+Acceptance: placement is only recorded after required offer and joining conditions are confirmed.
+
+### M11 — Analytics
+- [ ] Build metrics from canonical database events.
+- [ ] Add sourcing, response, screening, submission, interview and placement funnels.
+- [ ] Add job/vendor/source/time-period filters.
+- [ ] Add agent reliability, latency, cost and failure metrics.
+- [ ] Add export and permission tests.
+Acceptance: dashboard totals reconcile with database facts and never use placeholder success metrics.
+
+### M12 — Orchestration and production readiness
+- [ ] Add LangGraph workflows with durable PostgreSQL checkpoints.
+- [ ] Add Celery workers and Redis-compatible broker.
+- [ ] Add scheduled and concurrent multi-JD execution.
+- [ ] Add retry, timeout, cancellation, dead-letter and recovery behavior.
+- [ ] Add approval queues and exception notifications.
+- [ ] Add multi-tenant isolation only after schema and authorization review; until then, deploy per organization.
+- [ ] Add load, security, backup/restore and end-to-end tests.
+- [ ] Review Render Blueprint, service plans and monthly cost before provisioning.
+- [ ] Obtain explicit production release approval.
+Acceptance: all critical workflow scenarios pass on the production-like deployment; security, privacy, observability and recovery gates are signed off.
+
+## Release sequence
+
+- Foundation: M0–M1.
+- Data and intelligence: M2–M5.
+- Recruiting operations: M6–M9.
+- Placement and autonomy: M10–M12.
+
+Milestones can be developed in parallel only where their dependencies are satisfied. M0 and M5 are prerequisites for handling real candidate data or enabling multiple workers.
