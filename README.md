@@ -1,8 +1,13 @@
 # Recru Agent
 
-## Ultimate cloud architecture work
+Recru Agent is an AI-assisted US IT recruiting workflow platform. The current development work is isolated from the live synthetic-data pilot.
 
-The cloud-foundation branch documents the approved PostgreSQL + MongoDB architecture, object-storage boundary, source connector contract, M0–M12 implementation roadmap, cumulative test log and production release gates:
+## Phase 1–4 implementation
+
+- [Phase 1–4 Implementation Record](docs/PHASES_1_4_IMPLEMENTATION.md)
+- JD intelligence, source catalog and compliant assisted sourcing, internal candidate search, resume validation, explainable matching and recruiter feedback APIs.
+
+## Cloud architecture and delivery controls
 
 - [Cloud Architecture](docs/CLOUD_ARCHITECTURE.md)
 - [Repository Gap Analysis](docs/REPOSITORY_GAP_ANALYSIS.md)
@@ -11,21 +16,6 @@ The cloud-foundation branch documents the approved PostgreSQL + MongoDB architec
 - [Master Test Log](docs/MASTER_TEST_LOG.md)
 - [Production Release Gates](docs/PRODUCTION_RELEASE_GATES.md)
 
-Current development branch: `feature/ultimate-cloud-foundation`. The live Render service remains on the prior synthetic-data pilot branch until the production gates are reviewed and approved.
+## Deployment boundary
 
----
-
-## Ultimate cloud architecture work
-
-The cloud-foundation branch documents the approved PostgreSQL + MongoDB architecture, object-storage boundary, source connector contract, M0–M12 implementation roadmap, cumulative test log and production release gates:
-
-- [Cloud Architecture](docs/CLOUD_ARCHITECTURE.md)
-- [Repository Gap Analysis](docs/REPOSITORY_GAP_ANALYSIS.md)
-- [Implementation Roadmap](docs/IMPLEMENTATION_ROADMAP.md)
-- [Master Test Log](docs/MASTER_TEST_LOG.md)
-- [Production Release Gates](docs/PRODUCTION_RELEASE_GATES.md)
-
-Current development branch: `feature/ultimate-cloud-foundation`. The live Render service remains on the prior synthetic-data pilot branch until the production gates are reviewed and approved.
-
----
-
+Development branch: `feature/ultimate-cloud-foundation`. The existing Render service remains on the previous pilot branch. Do not use the live pilot for real candidate or confidential client data until authentication, durable storage, private document handling, provider integrations, privacy and production release gates are independently validated and approved.
