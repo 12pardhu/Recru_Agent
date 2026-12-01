@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from persistence.database import session_scope
 from persistence.models import (ClientSubmission, CanonicalInterview, CanonicalInterviewEvent,
     CanonicalOffer, CanonicalOfferEvent)
@@ -20,6 +21,8 @@ def _run(action):
     try:
         with session_scope() as session:
             return action(session)
+    except IntegrityError as exc:
+        raise HTTPException(409, "A conflicting workflow record already exists; refresh and retry.") from exc
     except RuntimeError as exc:
         raise HTTPException(503, "Canonical workflow is unavailable until PostgreSQL is configured.") from exc
 
@@ -97,6 +100,11 @@ def create_interview(payload: InterviewCreate, request: Request):
             raise HTTPException(409,"Only a manually submitted client profile can be scheduled for an interview.")
         if sub.consent_snapshot != "Yes":
             raise HTTPException(409,"Candidate submission consent is missing.")
+        existing = session.scalar(select(CanonicalInterview.id).where(
+            CanonicalInterview.submission_id == sub.id,
+            CanonicalInterview.round_number == payload.round_number))
+        if existing:
+            raise HTTPException(409,"An interview already exists for this submission and round.")
         item = CanonicalInterview(submission_id=sub.id,round_number=payload.round_number,
             round_name=payload.round_name.strip(),scheduled_at=scheduled,timezone_name=payload.timezone,
             duration_minutes=payload.duration_minutes,format=payload.format,meeting_link=payload.meeting_link.strip(),
