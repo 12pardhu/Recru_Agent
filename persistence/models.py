@@ -454,7 +454,7 @@ class PlacementFollowup(Base):
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="Open", index=True)
     idempotency_key: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
-    outbox_event_id: Mapped[str | None] = mapped_column(ForeignKey("outbox_events.id", ondelete="SET NULL"), nullable=True, unique=True)
+    outbox_event_id: Mapped[str | None] = mapped_column(Uuid(as_uuid=False), ForeignKey("outbox_events.id", ondelete="SET NULL"), nullable=True, unique=True)
     created_by: Mapped[str] = mapped_column(String(100), nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
