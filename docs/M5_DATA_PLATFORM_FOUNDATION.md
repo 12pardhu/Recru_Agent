@@ -43,3 +43,14 @@ The existing FastAPI modules still contain module-local SQLite helpers and SQLit
 - `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_ACCESS_KEY`, `OBJECT_STORAGE_SECRET_KEY`, `OBJECT_STORAGE_REGION`, `OBJECT_STORAGE_SSE`
 
 Do not store credentials in Git. Set them through Render's secret environment-variable controls after the resource plan is approved.
+
+
+## Auth-domain schema parity — next migration slice
+
+The canonical SQLAlchemy schema now also includes the legacy authentication support tables:
+- `auth_login_attempts` (IP, success/failure, timestamp) for the existing login throttling window.
+- `audit_events` (nullable user FK, username/role snapshot, method, path, status and timestamp) for security audit history.
+
+The initial Alembic migration derives its tables from shared metadata, so these tables are included on a fresh database. CI now checks that the migration creates users, sessions, login-attempt and audit tables, and that those models can persist representative rows on a disposable SQLite database.
+
+**Not yet cut over:** `auth.py` still uses its original SQLite connection helper. This change establishes schema parity only; it does not claim authentication is running on PostgreSQL. The next code change must introduce a tested repository-backed auth service and switch it only when a PostgreSQL integration test environment is available.
