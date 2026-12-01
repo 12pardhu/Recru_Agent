@@ -108,6 +108,37 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
     assert manual.status_code == 200
     assert manual.json()["status"] == "Manually Submitted"
     assert "did not transmit" in manual.json()["message"].lower()
+
+    from datetime import datetime, timedelta
+    scheduled = (datetime.now() + timedelta(days=3)).replace(second=0, microsecond=0).isoformat()
+    interview = client.post("/api/v1/interviews", json={
+        "submission_id": submission_id, "round_number": 1, "round_name": "Technical",
+        "scheduled_local": scheduled, "timezone": "America/Chicago",
+        "duration_minutes": 60, "format": "Video",
+        "meeting_link": "https://meet.example.test/interview/123",
+        "interviewer_names": "Engineering Panel"})
+    assert interview.status_code == 200, interview.text
+    interview_id = interview.json()["id"]
+    feedback_blocked = client.post(f"/api/v1/interviews/{interview_id}/feedback", json={
+        "outcome": "Hire", "feedback": "Strong technical performance."})
+    assert feedback_blocked.status_code == 409
+    confirmed = client.patch(f"/api/v1/interviews/{interview_id}", json={
+        "candidate_confirmation": "Confirmed"})
+    assert confirmed.status_code == 200
+    feedback = client.post(f"/api/v1/interviews/{interview_id}/feedback", json={
+        "outcome": "Hire", "feedback": "Strong technical performance and clear communication."})
+    assert feedback.status_code == 200 and feedback.json()["status"] == "Completed"
+
+    offer = client.post("/api/v1/offers", json={
+        "submission_id": submission_id, "offer_type": "W2",
+        "offered_rate": "$125000", "currency": "USD",
+        "pay_frequency": "Annual", "work_arrangement": "Hybrid"})
+    assert offer.status_code == 200, offer.text
+    offer_id = offer.json()["id"]
+    joined_early = client.patch(f"/api/v1/offers/{offer_id}", json={
+        "offer_status": "Accepted", "joining_status": "Joined",
+        "joined_at": datetime.now().isoformat(), "onboarding_checklist": {"I-9": True}})
+    assert joined_early.status_code == 200
     client.close()
     engine.dispose()
     get_engine.cache_clear()
