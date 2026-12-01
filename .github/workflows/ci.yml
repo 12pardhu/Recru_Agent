@@ -2,7 +2,7 @@ name: Recru Agent CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/multi-platform-sourcing]
   push:
     branches: [main, feature/m1-jd-intelligence, feature/multi-platform-sourcing, feature/ultimate-cloud-foundation]
 
@@ -44,6 +44,8 @@ jobs:
               "/api/privacy/", "/api/requirement-intake",
               "/api/platform-sourcing/",
               "/api/communications/interactions",
+              "/api/v1/jd/preview", "/api/v1/sourcing/connectors",
+              "/api/v1/resumes/validate", "/api/v1/matching/explain",
               "/api/followups",
           )
           missing = [prefix for prefix in required_prefixes
