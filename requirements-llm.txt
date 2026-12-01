@@ -1,0 +1,3 @@
+# Optional dependencies for feature-flagged LLM extraction.
+# Install separately from the base pilot requirements when an approved API key is configured.
+openai>=1.68,<3

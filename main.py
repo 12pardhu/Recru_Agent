@@ -19,12 +19,16 @@ from auth import router as auth_router, get_session_user, audit as audit_request
 async def authentication_and_security_middleware(request, call_next):
     path=request.url.path
     user=None
-    if path.startswith("/api/") and path!="/api/health":
-        # TEMPORARY PUBLIC PILOT MODE: authentication is bypassed.
-        # Every visitor is treated as a non-admin recruiter. Do not store real candidate/client data.
-        user={"id":None,"username":"Pilot Recruiter","role":"recruiter"}
-        request.state.user=user
-    response=await call_next(request)
+    public_api_paths={"/api/health","/api/auth/login","/api/auth/logout"}
+    if path.startswith("/api/") and path not in public_api_paths and request.method!="OPTIONS":
+        user=get_session_user(request.cookies.get(COOKIE_NAME))
+        if not user:
+            response=JSONResponse(status_code=401,content={"detail":"Authentication required."})
+        else:
+            request.state.user=user
+            response=await call_next(request)
+    else:
+        response=await call_next(request)
     if user and request.method not in ("GET","HEAD","OPTIONS"):
         audit_request(user,request.method,path,response.status_code)
     response.headers["X-Content-Type-Options"]="nosniff"
@@ -363,6 +367,14 @@ from jd_intelligence import router as jd_router
 from resume_intelligence import router as resume_router
 from qualification import router as qualification_router
 from communications import router as communications_router
+from crm_api import router as crm_router
+from screening_api import router as persistent_screening_router
+from submissions_api import router as persistent_submissions_router
+from canonical_interviews_placements import router as canonical_interviews_placements_router
+from placement_followups import router as placement_followups_router
+from outbox_operations_api import router as outbox_operations_router
+from analytics_api import router as analytics_router
+from outreach_api import router as outreach_router
 from screening import router as screening_router
 from advanced_matching import router as advanced_matching_router
 from submissions import router as submissions_router
@@ -379,6 +391,14 @@ app.include_router(jd_router)
 app.include_router(resume_router)
 app.include_router(qualification_router)
 app.include_router(communications_router)
+app.include_router(crm_router)
+app.include_router(persistent_screening_router)
+app.include_router(persistent_submissions_router)
+app.include_router(canonical_interviews_placements_router)
+app.include_router(placement_followups_router)
+app.include_router(outbox_operations_router)
+app.include_router(analytics_router)
+app.include_router(outreach_router)
 app.include_router(screening_router)
 app.include_router(advanced_matching_router)
 app.include_router(submissions_router)
@@ -391,3 +411,6 @@ app.include_router(auth_router)
 app.include_router(privacy_router)
 app.include_router(requirement_intake_router)
 app.include_router(platform_sourcing_router)
+
+from phase1_4 import router as phase1_4_router
+app.include_router(phase1_4_router)

@@ -2,9 +2,9 @@ name: Recru Agent CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/multi-platform-sourcing]
   push:
-    branches: [main, feature/m1-jd-intelligence, feature/multi-platform-sourcing]
+    branches: [main, feature/m1-jd-intelligence, feature/multi-platform-sourcing, feature/ultimate-cloud-foundation]
 
 jobs:
   backend-smoke:
@@ -25,7 +25,9 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt httpx==0.27.2 pytest==8.3.5
+      - name: Run automated API security tests
+        run: pytest -q
       - name: Compile Python modules
         run: python -m compileall -q .
       - name: Import application and verify critical routes
@@ -41,7 +43,11 @@ jobs:
               "/api/pipeline/", "/api/offers", "/api/productivity/",
               "/api/privacy/", "/api/requirement-intake",
               "/api/platform-sourcing/",
-              "/api/communications/interactions",
+              "/api/communications/interactions", "/api/outreach/permissions", "/api/v1/crm/jobs", "/api/v1/crm/candidates", "/api/v1/screening/sessions", "/api/v1/submissions/drafts", "/api/v1/interviews", "/api/v1/offers", "/api/v1/analytics/funnel", "/api/v1/placement-followups", "/api/v1/operations/outbox/overview",
+              "/api/v1/jd/preview", "/api/v1/sourcing/connectors",
+              "/api/v1/resumes/validate", "/api/v1/matching/explain",
+              "/api/v1/sourcing/internal/search", "/api/v1/sourcing/assisted-plan",
+              "/api/v1/matching/feedback",
               "/api/followups",
           )
           missing = [prefix for prefix in required_prefixes

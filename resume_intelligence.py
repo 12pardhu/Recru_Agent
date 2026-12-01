@@ -99,7 +99,12 @@ def create_pasted_resume(payload: dict):
 async def upload_resume(file: UploadFile = File(...)):
     filename=file.filename or "resume"
     raw=await file.read(); ext=Path(filename).suffix.lower()
-    if len(raw)>15*1024*1024: raise HTTPException(413,"Resume files must be 15 MB or smaller.")
+    from phase1_4 import validate_resume_payload
+    try:
+        validate_resume_payload(filename, raw)
+    except ValueError as exc:
+        if "15 MB" in str(exc): raise HTTPException(413, str(exc)) from exc
+        raise HTTPException(415, str(exc)) from exc
     try:
         if ext in (".txt",".md"): text=raw.decode("utf-8-sig",errors="replace")
         elif ext==".pdf":
