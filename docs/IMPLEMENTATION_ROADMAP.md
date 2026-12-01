@@ -65,14 +65,16 @@ Existing: deterministic qualification and explainable weighted matching.
 Acceptance: all match results explain evidence and limitations; no automatic rejection or hiring decision.
 
 ### M5 — Candidate CRM and Data Platform
-- [ ] Create PostgreSQL schema and Alembic migrations.
-- [ ] Introduce central repository/service layer; remove module-level SQLite connection duplication.
-- [ ] Migrate users, jobs, candidates, sourcing, screening, consent, submissions, interviews, offers, placements and audit records.
-- [ ] Add MongoDB document model and canonical PostgreSQL foreign identifiers.
-- [ ] Add transactional outbox, idempotent consumers and reconciliation.
-- [ ] Add private object storage and signed download links.
-- [ ] Add backup/restore and retention/deletion tests.
-Acceptance: persistent relational records survive redeploy; cross-store failures recover without duplicate or lost records.
+- [x] Add initial SQLAlchemy 2.x canonical schema and Alembic migration for users/sessions, jobs, candidates, source observations, document metadata, outbox and legacy-import staging.
+- [x] Add explicit shared engine/session factory and repository examples; PostgreSQL mode fails closed and does not silently fall back to SQLite.
+- [x] Add lossless SQLite-to-PostgreSQL JSONB snapshot importer with dry-run default and idempotent apply mode.
+- [x] Add MongoDB analysis-artifact repository restricted to versioned artifacts referencing canonical PostgreSQL entity IDs.
+- [x] Add private S3-compatible object storage adapter with server-side encryption, checksum metadata and short-lived signed reads.
+- [ ] Migrate all workflow tables and module-local SQLite access domain-by-domain; existing pilot modules remain SQLite until parity tests pass.
+- [ ] Provision a separate Recru Agent PostgreSQL instance and private object bucket after region, plan, expiry and cost review.
+- [ ] Configure MongoDB service/credentials and cross-store outbox consumers/reconciliation.
+- [ ] Complete backup/restore, retention/deletion and production integration tests.
+Acceptance: every production domain uses the shared PostgreSQL repository layer; no production path silently falls back to local SQLite; cross-store failures recover without duplicate or lost records.
 
 ### M6 — Outreach
 Existing: draft and manual communication workflow.
