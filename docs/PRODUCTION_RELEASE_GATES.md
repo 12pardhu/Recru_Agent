@@ -60,3 +60,7 @@ Production candidate/client data must remain prohibited until all applicable gat
 - [ ] User explicitly approves production release.
 
 A green smoke test is not production approval. No live Render service, branch, database, or paid resource should be changed as part of this checklist without an approved deployment plan.
+
+## M12 implementation status (not release approval)
+
+The feature branch now includes lease/retry/dead-letter primitives, admin-only outbox monitoring and controlled manual retry, plus a one-shot placement follow-up enqueue command. These are code-level foundations validated against disposable SQLite. The following remain unchecked and must be completed before production: deployed worker/scheduler, real PostgreSQL multi-worker concurrency and stale-lease recovery tests, heartbeat/lease renewal for long-running handlers, alerting, operator runbooks, and approved event handlers. A passing CI run does not satisfy these production gates.
