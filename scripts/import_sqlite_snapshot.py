@@ -32,7 +32,7 @@ def snapshot(sqlite_path: str, *, apply: bool = False):
         engine = get_engine() if apply else None
         for table in tables:
             rows = src.execute(f'SELECT * FROM "{table}"').fetchall()
-            table_report = {"table": table, "rows": len(rows), "inserted": 0, "already_present": 0}
+            table_report = {"table": table, "rows": len(rows), "inserted": 0, "already_present": 0, "changed_conflict": 0}
             for row in rows:
                 data = {k: json_value(row[k]) for k in row.keys()}
                 pk = next((data[k] for k in ("id", "uuid", "candidate_id") if k in data and data[k] is not None), None)
@@ -47,8 +47,16 @@ def snapshot(sqlite_path: str, *, apply: bool = False):
                             ON CONFLICT (source_table, legacy_pk) DO NOTHING"""),
                             {"table": table, "pk": legacy_pk, "data": encoded, "digest": digest,
                              "imported_at": datetime.now(timezone.utc)})
-                        if result.rowcount: table_report["inserted"] += 1
-                        else: table_report["already_present"] += 1
+                        if result.rowcount:
+                            table_report["inserted"] += 1
+                        else:
+                            existing = conn.execute(text("""SELECT row_sha256 FROM legacy_import_rows
+                                WHERE source_table=:table AND legacy_pk=:pk"""),
+                                {"table": table, "pk": legacy_pk}).scalar_one_or_none()
+                            if existing == digest:
+                                table_report["already_present"] += 1
+                            else:
+                                table_report["changed_conflict"] += 1
             report.append(table_report)
         return {"source": str(source), "mode": "apply" if apply else "dry_run",
                 "tables": report, "total_rows": sum(x["rows"] for x in report)}
