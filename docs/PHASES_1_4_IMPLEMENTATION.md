@@ -8,7 +8,7 @@ Status: Core backend service slices implemented; external-provider and productio
 Implemented:
 - Existing JD upload/paste, deterministic extraction, evidence, quality review, recruiter edits, confirmation and version history.
 - New `POST /api/v1/jd/preview` response with schema version `jd-v1`, deterministic fields, per-field evidence snippets, confidence and explicit review-required status.
-- Optional LLM advisory extraction is guarded by both `OPENAI_API_KEY` and `RECRU_ENABLE_LLM_EXTRACTION=true`. It cannot replace deterministic evidence or recruiter confirmation.
+- Optional LLM advisory extraction is guarded by both `OPENAI_API_KEY` and `RECRU_ENABLE_LLM_EXTRACTION=true`. Install the optional SDK set with `pip install -r requirements-llm.txt`. It cannot replace deterministic evidence or recruiter confirmation.
 - Deterministic fallback remains available when the provider is not configured or fails.
 
 Not yet production-complete:
