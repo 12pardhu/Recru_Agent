@@ -256,6 +256,19 @@ def approve_submission(submission_id: int, request: Request):
         item = session.get(ClientSubmission, submission_id)
         if not item: raise HTTPException(404, "Submission not found.")
         if item.status != "Pending Approval": raise HTTPException(409, "Only pending submissions can be approved.")
+        consent = session.scalar(select(CandidateSubmissionConsent).where(
+            CandidateSubmissionConsent.candidate_id == item.candidate_id,
+            CandidateSubmissionConsent.job_id == item.job_id,
+            CandidateSubmissionConsent.client_id == item.client_id
+        ).order_by(CandidateSubmissionConsent.captured_at.desc(),
+                   CandidateSubmissionConsent.id.desc()).limit(1))
+        if not consent or consent.status != "granted":
+            raise HTTPException(409, "Candidate has withdrawn or lacks current client-specific submission consent.")
+        if consent.expires_at:
+            expiry = consent.expires_at
+            if expiry.tzinfo is None: expiry = expiry.replace(tzinfo=timezone.utc)
+            if expiry <= datetime.now(timezone.utc):
+                raise HTTPException(409, "Client-specific submission consent has expired.")
         item.status = "Approved"; item.approved_by = actor["id"]; item.approved_at = datetime.now(timezone.utc)
         session.add(SubmissionEvent(submission_id=item.id, event_type="submission_approved",
             details={"approver_id": actor["id"]}))
@@ -271,6 +284,19 @@ def mark_manually_submitted(submission_id: int, payload: dict, request: Request)
         item = session.get(ClientSubmission, submission_id)
         if not item: raise HTTPException(404, "Submission not found.")
         if item.status != "Approved": raise HTTPException(409, "Only an approved submission can be marked manually submitted.")
+        consent = session.scalar(select(CandidateSubmissionConsent).where(
+            CandidateSubmissionConsent.candidate_id == item.candidate_id,
+            CandidateSubmissionConsent.job_id == item.job_id,
+            CandidateSubmissionConsent.client_id == item.client_id
+        ).order_by(CandidateSubmissionConsent.captured_at.desc(),
+                   CandidateSubmissionConsent.id.desc()).limit(1))
+        if not consent or consent.status != "granted":
+            raise HTTPException(409, "Candidate has withdrawn or lacks current client-specific submission consent.")
+        if consent.expires_at:
+            expiry = consent.expires_at
+            if expiry.tzinfo is None: expiry = expiry.replace(tzinfo=timezone.utc)
+            if expiry <= datetime.now(timezone.utc):
+                raise HTTPException(409, "Client-specific submission consent has expired.")
         item.status = "Manually Submitted"; item.submitted_at = datetime.now(timezone.utc)
         session.add(SubmissionEvent(submission_id=item.id, event_type="manually_submitted",
             details={"recorded_by": actor["username"], "external_send": False}))
