@@ -17,6 +17,7 @@ def claim_batch(*, worker_id: str, handlers: Mapping[str, Handler], limit: int =
     if not worker_id.strip(): raise ValueError("worker_id is required")
     if not handlers: return []
     if limit < 1 or limit > 100: raise ValueError("limit must be between 1 and 100")
+    if lease_seconds < 30 or lease_seconds > 3600: raise ValueError("lease_seconds must be between 30 and 3600")
     now = datetime.now(timezone.utc)
     lease_expired = now - timedelta(seconds=lease_seconds)
     claimed=[]
