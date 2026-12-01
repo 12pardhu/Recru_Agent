@@ -1,6 +1,9 @@
 """Read-only canonical recruiting analytics built from persisted workflow records."""
 from datetime import date, datetime, time, timedelta, timezone
+import csv
+import io
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from persistence.database import session_scope
 from persistence.models import (Job, Candidate, SourceObservation, ScreeningSession,
@@ -66,3 +69,29 @@ def recruiting_funnel(request:Request,from_date:date|None=None,to_date:date|None
         with session_scope() as s: return action(s)
     except RuntimeError as exc:
         raise HTTPException(503,"Canonical analytics require the configured PostgreSQL/SQLAlchemy backend.") from exc
+
+
+@router.get("/funnel.csv")
+def export_recruiting_funnel(request: Request, from_date: date | None = None,
+                             to_date: date | None = None):
+    """Download the same reviewer/admin funnel metrics as a compact CSV report."""
+    _actor(request)
+    report = recruiting_funnel(request, from_date, to_date)
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["section", "metric", "value"])
+    writer.writerow(["period", "from", report["period"]["from"]])
+    writer.writerow(["period", "to", report["period"]["to"]])
+    writer.writerow(["period", "timezone", report["period"]["timezone"]])
+    for section in ("counts", "conversion_rates"):
+        for key, value in report[section].items():
+            writer.writerow([section, key, "" if value is None else value])
+    for key, rows in report["breakdowns"].items():
+        for row in rows:
+            label = row.get("source", row.get("status", "Unknown"))
+            writer.writerow([key, label, row["count"]])
+    writer.writerow(["notes", "data_note", report["data_note"]])
+    filename = f"recru-agent-funnel-{report['period']['from']}-to-{report['period']['to']}.csv"
+    return StreamingResponse(iter([output.getvalue()]), media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                 "Cache-Control": "no-store"})
