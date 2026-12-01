@@ -101,7 +101,7 @@ def approve_message(session: Session, message: OutreachMessage, *, approver_id: 
     if message.status != "pending_approval": raise OutreachError("Only pending messages can be approved.")
     permission = _permission(session, message.candidate_id, message.channel, message.purpose)
     if not permission: raise OutreachError("Explicit contact permission is missing.")
-    if permission.expires_at and permission.expires_at <= datetime.now(timezone.utc):
+    if _permission_expired(permission):
         raise OutreachError("Contact permission has expired.")
     candidate = session.get(Candidate, message.candidate_id)
     if candidate.do_not_contact or _suppressed(session, message.candidate_id, message.channel):
