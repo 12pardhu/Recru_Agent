@@ -357,3 +357,82 @@ class SubmissionEvent(Base):
     details: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
+
+
+class CanonicalInterview(Base):
+    __tablename__ = "canonical_interviews"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    submission_id: Mapped[int] = mapped_column(ForeignKey("client_submissions.id", ondelete="RESTRICT"), nullable=False, index=True)
+    round_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    round_name: Mapped[str] = mapped_column(String(100), nullable=False, default="Technical")
+    scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    timezone_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
+    format: Mapped[str] = mapped_column(String(20), nullable=False, default="Video")
+    meeting_link: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    meeting_location: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    interviewer_names: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    candidate_confirmation: Mapped[str] = mapped_column(String(20), nullable=False, default="Unknown")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="Scheduled", index=True)
+    outcome: Mapped[str] = mapped_column(String(30), nullable=False, default="Pending")
+    feedback: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    __table_args__ = (
+        UniqueConstraint("submission_id", "round_number", name="uq_canonical_interview_submission_round"),
+        CheckConstraint("round_number BETWEEN 1 AND 20", name="ck_canonical_interview_round"),
+        CheckConstraint("duration_minutes BETWEEN 15 AND 480", name="ck_canonical_interview_duration"),
+        CheckConstraint("format IN ('Video','Phone','Onsite')", name="ck_canonical_interview_format"),
+        CheckConstraint("candidate_confirmation IN ('Unknown','Confirmed','Declined')", name="ck_canonical_interview_confirmation"),
+        CheckConstraint("status IN ('Scheduled','Rescheduled','Completed','Cancelled','No Show')", name="ck_canonical_interview_status"),
+        CheckConstraint("outcome IN ('Pending','Strong Hire','Hire','No Hire','Maybe','Additional Round')", name="ck_canonical_interview_outcome"),
+    )
+
+
+class CanonicalInterviewEvent(Base):
+    __tablename__ = "canonical_interview_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    interview_id: Mapped[int] = mapped_column(ForeignKey("canonical_interviews.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    details: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class CanonicalOffer(Base):
+    __tablename__ = "canonical_offers"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    submission_id: Mapped[int] = mapped_column(ForeignKey("client_submissions.id", ondelete="RESTRICT"), nullable=False, unique=True)
+    offer_type: Mapped[str] = mapped_column(String(30), nullable=False, default="Contract")
+    offered_rate: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    currency: Mapped[str] = mapped_column(String(10), nullable=False, default="USD")
+    pay_frequency: Mapped[str] = mapped_column(String(30), nullable=False, default="Hourly")
+    work_arrangement: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    offer_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    response_due: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    planned_start_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    offer_status: Mapped[str] = mapped_column(String(30), nullable=False, default="Received", index=True)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    joining_status: Mapped[str] = mapped_column(String(30), nullable=False, default="Not Started", index=True)
+    joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    onboarding_checklist: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False, default=dict)
+    follow_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    follow_up_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    recruiter_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    __table_args__ = (
+        CheckConstraint("offer_status IN ('Received','Presented to Candidate','Accepted','Declined','Withdrawn','Expired')", name="ck_canonical_offer_status"),
+        CheckConstraint("joining_status IN ('Not Started','Preparing','Ready','Joined','Did Not Join')", name="ck_canonical_offer_joining_status"),
+    )
+
+
+class CanonicalOfferEvent(Base):
+    __tablename__ = "canonical_offer_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    offer_id: Mapped[int] = mapped_column(ForeignKey("canonical_offers.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    details: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
