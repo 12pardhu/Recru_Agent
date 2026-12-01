@@ -41,3 +41,14 @@
 
 - Added one-shot command `python -m workers.placement_followup_scheduler` for a future Render Cron or approved scheduler. It emits JSON counters and exits non-zero on database/scheduler errors. Configure `RECRU_DATABASE_BACKEND=postgres` and `DATABASE_URL` through managed secrets; never put credentials in command arguments or repository files.
 - Deployment schedule, Render Cron resource and live PostgreSQL execution remain intentionally unconfigured pending infrastructure approval.
+
+## Admin outbox operations (added)
+
+- Admin-only monitoring endpoints:
+  - `GET /api/v1/operations/outbox/overview` — status counts, oldest pending timestamp and expired leases over five minutes.
+  - `GET /api/v1/operations/outbox/events` — bounded status/event-type filtered event list.
+  - `POST /api/v1/operations/outbox/events/{event_id}/retry` — manually requeue only terminal failed events, with an operator reason and bounded additional attempts.
+- Event payloads are deliberately omitted from the operations API to reduce accidental exposure of candidate/business data.
+- Retry retains the prior attempt count and error history, increases the maximum attempts by an operator-selected bounded amount, and makes the event available for internal processing. It never invokes a provider.
+- Monitoring and retry are admin-only; anonymous access is rejected. Provider handlers remain explicitly injected and empty by default.
+- A live worker service, alert delivery, heartbeat/lease renewal for long handlers, PostgreSQL multi-worker contention testing, and production scheduling are still release gates.
