@@ -413,6 +413,7 @@ class CanonicalOffer(Base):
     planned_start_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     offer_status: Mapped[str] = mapped_column(String(30), nullable=False, default="Received", index=True)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    acceptance_evidence: Mapped[str] = mapped_column(Text, nullable=False, default="")
     declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     joining_status: Mapped[str] = mapped_column(String(30), nullable=False, default="Not Started", index=True)
     joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
