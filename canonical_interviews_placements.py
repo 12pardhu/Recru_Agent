@@ -197,6 +197,7 @@ class OfferCreate(BaseModel):
 
 class OfferUpdate(BaseModel):
     offer_status:str|None=None
+    acceptance_evidence:str|None=None
     response_due:datetime|None=None
     planned_start_date:datetime|None=None
     joining_status:str|None=None
@@ -212,7 +213,7 @@ def _offer(x):
         "offered_rate":x.offered_rate,"currency":x.currency,"pay_frequency":x.pay_frequency,
         "work_arrangement":x.work_arrangement,"offer_date":x.offer_date,"response_due":x.response_due,
         "planned_start_date":x.planned_start_date,"offer_status":x.offer_status,
-        "accepted_at":x.accepted_at,"declined_at":x.declined_at,"joining_status":x.joining_status,
+        "accepted_at":x.accepted_at,"acceptance_evidence":x.acceptance_evidence,"declined_at":x.declined_at,"joining_status":x.joining_status,
         "joined_at":x.joined_at,"onboarding_checklist":x.onboarding_checklist,
         "follow_up_at":x.follow_up_at,"follow_up_notes":x.follow_up_notes,
         "recruiter_notes":x.recruiter_notes,"created_at":x.created_at,"updated_at":x.updated_at}
@@ -257,7 +258,10 @@ def update_offer(offer_id:int,payload:OfferUpdate,request:Request):
         if status not in allowed_status or joining not in allowed_join: raise HTTPException(400,"Invalid offer or joining status.")
         if x.offer_status in {"Declined","Withdrawn","Expired"} and status!=x.offer_status: raise HTTPException(409,"Closed offers cannot be reopened.")
         if status=="Accepted" and x.offer_status not in {"Received","Presented to Candidate","Accepted"}: raise HTTPException(409,"Only an open offer can be accepted.")
-        if joining in {"Preparing","Ready","Joined"} and status!="Accepted": raise HTTPException(409,"Candidate acceptance is required before onboarding.")
+        acceptance_evidence=payload.acceptance_evidence if payload.acceptance_evidence is not None else x.acceptance_evidence
+        if status=="Accepted" and not acceptance_evidence.strip():
+            raise HTTPException(409,"Record evidence of the candidate's explicit offer acceptance before marking Accepted.")
+        if joining in {"Preparing","Ready","Joined","Did Not Join"} and status!="Accepted": raise HTTPException(409,"Candidate acceptance is required before onboarding or recording a no-show at joining.")
         checklist=payload.onboarding_checklist if payload.onboarding_checklist is not None else x.onboarding_checklist
         if not isinstance(checklist,dict) or any(not isinstance(k,str) or not isinstance(v,bool) for k,v in checklist.items()):
             raise HTTPException(400,"Onboarding checklist must contain task names and true/false values.")
@@ -268,6 +272,7 @@ def update_offer(offer_id:int,payload:OfferUpdate,request:Request):
             if incomplete: raise HTTPException(409,"Complete onboarding checklist items first: "+", ".join(incomplete))
         previous={"offer_status":x.offer_status,"joining_status":x.joining_status}
         x.offer_status=status; x.joining_status=joining; x.onboarding_checklist=checklist
+        x.acceptance_evidence=acceptance_evidence
         if status=="Accepted" and not x.accepted_at: x.accepted_at=datetime.now(timezone.utc)
         if status=="Declined": x.declined_at=datetime.now(timezone.utc)
         if payload.response_due is not None: x.response_due=payload.response_due
