@@ -8,7 +8,7 @@
   - Claims only explicitly registered event types.
   - Uses row locking with `SKIP LOCKED` on databases that support it.
   - Recovers expired leases.
-  - Enforces worker ownership before completion/failure.
+  - Enforces worker ownership before completion/failure.\n  - Exposes `renew_lease()` so long-running handlers can extend their own lease between bounded work units; a different worker cannot renew it.
   - Applies bounded exponential retry delay.
   - Moves exhausted events to a terminal failed/dead-letter state.
   - Exposes run counters for monitoring.
@@ -25,7 +25,7 @@
 ## Remaining gates
 
 - Add provider adapters only after approved credentials, consent policy, provider sandbox tests and idempotency support.
-- Add worker heartbeat/lease renewal for long-running handlers and operational pause/resume controls.
+- Wire periodic heartbeat calls into each long-running handler and add operational pause/resume controls. The current `renew_lease()` primitive is opt-in and does not run a background heartbeat automatically.
 - Add scheduler, bounded concurrency, cancellation and operator-visible dead-letter replay.
 - Add durable LangGraph checkpointing and workflow-level human approval interrupts.
 - Run multi-worker PostgreSQL concurrency, recovery and production load tests.
