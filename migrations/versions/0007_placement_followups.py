@@ -22,7 +22,7 @@ def upgrade():
         sa.Column("notes", sa.Text(), nullable=False, server_default=""),
         sa.Column("status", sa.String(length=20), nullable=False, server_default="Open"),
         sa.Column("idempotency_key", sa.String(length=200), nullable=False, unique=True),
-        sa.Column("outbox_event_id", sa.String(length=36), sa.ForeignKey("outbox_events.id", ondelete="SET NULL"), nullable=True, unique=True),
+        sa.Column("outbox_event_id", sa.Uuid(as_uuid=False), sa.ForeignKey("outbox_events.id", ondelete="SET NULL"), nullable=True, unique=True),
         sa.Column("created_by", sa.String(length=100), nullable=False),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
