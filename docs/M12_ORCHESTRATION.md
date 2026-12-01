@@ -38,3 +38,6 @@
 - Unique idempotency keys and the follow-up's outbox reference prevent duplicate enqueue on repeated runs.
 - The outbox event has no candidate contact data and has no default handler, so enqueueing cannot send a message.
 - A real scheduled service, worker deployment, operator controls and provider integration are still not configured.
+
+- Added one-shot command `python -m workers.placement_followup_scheduler` for a future Render Cron or approved scheduler. It emits JSON counters and exits non-zero on database/scheduler errors. Configure `RECRU_DATABASE_BACKEND=postgres` and `DATABASE_URL` through managed secrets; never put credentials in command arguments or repository files.
+- Deployment schedule, Render Cron resource and live PostgreSQL execution remain intentionally unconfigured pending infrastructure approval.
