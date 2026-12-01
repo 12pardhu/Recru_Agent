@@ -6,6 +6,7 @@ The cloud-foundation branch documents the approved PostgreSQL + MongoDB architec
 
 - [Cloud Architecture](docs/CLOUD_ARCHITECTURE.md)
 - [Repository Gap Analysis](docs/REPOSITORY_GAP_ANALYSIS.md)
+- [Database Schema Inventory](docs/DATABASE_SCHEMA_INVENTORY.md)
 - [Implementation Roadmap](docs/IMPLEMENTATION_ROADMAP.md)
 - [Master Test Log](docs/MASTER_TEST_LOG.md)
 - [Production Release Gates](docs/PRODUCTION_RELEASE_GATES.md)
