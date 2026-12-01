@@ -101,7 +101,7 @@ def approve(message_id: int, request: Request):
     def action(session):
         item = session.get(OutreachMessage, message_id)
         if not item: raise HTTPException(404, "Outreach message not found.")
-        return _message_dict(approve_message(session, item, approver_id=actor["id"], role=actor["role"]))
+        return _message_dict(approve_message(session, item, approver_id=None, role=actor["role"], approver_username=actor["username"]))
     return _run(action)
 
 @router.post("/messages/{message_id}/queue")
