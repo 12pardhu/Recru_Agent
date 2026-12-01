@@ -8,15 +8,27 @@ branch_labels = None
 depends_on = None
 
 def upgrade():
-    op.add_column("outbox_events", sa.Column("locked_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("outbox_events", sa.Column("worker_id", sa.String(length=120), nullable=False, server_default=""))
-    op.add_column("outbox_events", sa.Column("last_error", sa.Text(), nullable=False, server_default=""))
-    op.add_column("outbox_events", sa.Column("max_attempts", sa.Integer(), nullable=False, server_default="5"))
-    op.create_index("ix_outbox_events_locked_at", "outbox_events", ["locked_at"])
+    bind = op.get_bind()
+    existing = {column["name"] for column in sa.inspect(bind).get_columns("outbox_events")}
+    columns = [
+        sa.Column("locked_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("worker_id", sa.String(length=120), nullable=False, server_default=""),
+        sa.Column("last_error", sa.Text(), nullable=False, server_default=""),
+        sa.Column("max_attempts", sa.Integer(), nullable=False, server_default="5"),
+    ]
+    for column in columns:
+        if column.name not in existing:
+            op.add_column("outbox_events", column)
+    indexes = {index["name"] for index in sa.inspect(bind).get_indexes("outbox_events")}
+    if "ix_outbox_events_locked_at" not in indexes:
+        op.create_index("ix_outbox_events_locked_at", "outbox_events", ["locked_at"])
 
 def downgrade():
-    op.drop_index("ix_outbox_events_locked_at", table_name="outbox_events")
-    op.drop_column("outbox_events", "max_attempts")
-    op.drop_column("outbox_events", "last_error")
-    op.drop_column("outbox_events", "worker_id")
-    op.drop_column("outbox_events", "locked_at")
+    bind = op.get_bind()
+    existing = {column["name"] for column in sa.inspect(bind).get_columns("outbox_events")}
+    indexes = {index["name"] for index in sa.inspect(bind).get_indexes("outbox_events")}
+    if "ix_outbox_events_locked_at" in indexes:
+        op.drop_index("ix_outbox_events_locked_at", table_name="outbox_events")
+    for name in ("max_attempts","last_error","worker_id","locked_at"):
+        if name in existing:
+            op.drop_column("outbox_events", name)
