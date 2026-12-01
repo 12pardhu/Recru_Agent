@@ -67,3 +67,13 @@ def test_scheduler_rejects_naive_time_and_invalid_limit():
         enqueue_due_followups(now=datetime(2026, 1, 1))
     with pytest.raises(ValueError):
         enqueue_due_followups(limit=0)
+
+
+def test_scheduler_cli_reports_enqueue_metrics_without_provider_delivery(monkeypatch, capsys):
+    from workers import placement_followup_scheduler as scheduler
+    monkeypatch.setattr(scheduler, "enqueue_due_followups",
+        lambda: {"queued": 3, "provider_delivery_enabled": False})
+    assert scheduler.main() == 0
+    assert capsys.readouterr().out.strip() == (
+        '{"provider_delivery_enabled": false, "queued": 3, "task": "placement_followup_enqueue"}'
+    )
