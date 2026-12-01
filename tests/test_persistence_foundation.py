@@ -89,7 +89,7 @@ def test_alembic_initial_migration_runs_on_disposable_sqlite(tmp_path, monkeypat
     import sqlite3
     with sqlite3.connect(db_path) as conn:
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    assert {"app_users", "auth_sessions", "auth_login_attempts", "audit_events", "jobs", "candidates", "outbox_events", "legacy_import_rows"} <= tables
+    assert {"app_users", "auth_sessions", "auth_login_attempts", "audit_events", "jobs", "candidates", "outbox_events", "legacy_import_rows", "candidate_contact_permissions", "outreach_suppressions", "outreach_messages", "outreach_events"} <= tables
 
 
 def test_legacy_binary_snapshot_uses_base64_not_hex():
@@ -124,3 +124,35 @@ def test_auth_persistence_models_preserve_security_audit_fields(tmp_path):
         event = session.scalar(select(AuditEvent))
         assert event.path == "/api/auth/login" and event.status_code == 401
     engine.dispose()
+
+
+
+def test_outreach_policy_fails_closed_for_missing_permission_or_suppression():
+    from datetime import datetime, timezone
+    from outreach_policy import evaluate_outreach
+    now = datetime(2026, 12, 1, 16, 0, tzinfo=timezone.utc)
+    common = dict(approved=True, permission_status="granted", permission_basis="candidate opt-in",
+        permission_expires_at=None, suppressed=False, do_not_contact=False, local_now=now,
+        timezone_name="America/Chicago", sends_last_24h=0, daily_limit=3)
+    assert evaluate_outreach(**{**common, "permission_status":"unknown"}).allowed is False
+    assert evaluate_outreach(**{**common, "suppressed":True}).allowed is False
+    assert evaluate_outreach(**{**common, "do_not_contact":True}).allowed is False
+    assert evaluate_outreach(**{**common, "approved":False}).allowed is False
+
+
+def test_outreach_policy_enforces_quiet_hours_timezone_and_rate_limit():
+    from datetime import datetime, timezone
+    from outreach_policy import evaluate_outreach
+    common = dict(approved=True, permission_status="granted", permission_basis="candidate opt-in",
+        permission_expires_at=None, suppressed=False, do_not_contact=False,
+        timezone_name="America/Chicago", sends_last_24h=0, daily_limit=3)
+    quiet = evaluate_outreach(**common, local_now=datetime(2026, 12, 1, 3, 0, tzinfo=timezone.utc))
+    assert quiet.allowed is False
+    capped = evaluate_outreach(**{**common, "sends_last_24h":3},
+        local_now=datetime(2026, 12, 1, 16, 0, tzinfo=timezone.utc))
+    assert capped.allowed is False
+    invalid_zone = evaluate_outreach(**{**common, "timezone_name":"Not/AZone"},
+        local_now=datetime(2026, 12, 1, 16, 0, tzinfo=timezone.utc))
+    assert invalid_zone.allowed is False
+    allowed = evaluate_outreach(**common, local_now=datetime(2026, 12, 1, 16, 0, tzinfo=timezone.utc))
+    assert allowed.allowed is True
