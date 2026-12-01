@@ -70,6 +70,8 @@ Acceptance: all match results explain evidence and limitations; no automatic rej
 - [x] Add lossless SQLite-to-PostgreSQL JSONB snapshot importer with dry-run default and idempotent apply mode.
 - [x] Add MongoDB analysis-artifact repository restricted to versioned artifacts referencing canonical PostgreSQL entity IDs.
 - [x] Add private S3-compatible object storage adapter with server-side encryption, checksum metadata and short-lived signed reads.
+- [x] Expand canonical jobs/candidates schema to preserve legacy CRM fields and add an idempotent, conflict-safe migration utility with dry-run default.
+- [x] Add authenticated PostgreSQL-backed canonical CRM read/create APIs; keep legacy SQLite endpoints isolated until full UI/workflow cutover.
 - [ ] Migrate all workflow tables and module-local SQLite access domain-by-domain; existing pilot modules remain SQLite until parity tests pass.
 - [ ] Provision a separate Recru Agent PostgreSQL instance and private object bucket after region, plan, expiry and cost review.
 - [ ] Configure MongoDB service/credentials and cross-store outbox consumers/reconciliation.
