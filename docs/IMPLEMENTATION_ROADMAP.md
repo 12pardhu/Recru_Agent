@@ -102,6 +102,8 @@ Acceptance: complete evidence-backed screening report; no automated immigration 
 
 ### M8 — Vendor/client submissions
 Existing: submission workflow and consent/RTR checks.
+- [x] Add canonical client records, client/job-specific candidate consent, qualification decisions, job-specific RTR evidence, submission records and event history.
+- [x] Add authenticated submission draft/approval/manual-recording API; revalidate consent, screening, qualification and RTR at approval and handoff.
 - [ ] Add vendor/client directory and relationship mapping.
 - [ ] Add candidate/job/client-specific consent checks.
 - [ ] Add RTR requirements and expiry validation.
