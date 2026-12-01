@@ -119,6 +119,19 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
         "interviewer_names": "Engineering Panel"})
     assert interview.status_code == 200, interview.text
     interview_id = interview.json()["id"]
+    duplicate_round = client.post("/api/v1/interviews", json={
+        "submission_id": submission_id, "round_number": 1, "round_name": "Duplicate",
+        "scheduled_local": scheduled, "timezone": "America/Chicago",
+        "format": "Video", "meeting_link": "https://meet.example.test/duplicate"})
+    assert duplicate_round.status_code == 409
+    nonexistent_dst = client.post("/api/v1/interviews", json={
+        "submission_id": submission_id, "round_number": 2, "scheduled_local": "2027-03-14T02:30:00",
+        "timezone": "America/Chicago", "format": "Video", "meeting_link": "https://meet.example.test/dst"})
+    assert nonexistent_dst.status_code == 400
+    ambiguous_dst = client.post("/api/v1/interviews", json={
+        "submission_id": submission_id, "round_number": 2, "scheduled_local": "2026-11-01T01:30:00",
+        "timezone": "America/Chicago", "format": "Video", "meeting_link": "https://meet.example.test/dst"})
+    assert ambiguous_dst.status_code == 400
     feedback_blocked = client.post(f"/api/v1/interviews/{interview_id}/feedback", json={
         "outcome": "Hire", "feedback": "Strong technical performance."})
     assert feedback_blocked.status_code == 409
