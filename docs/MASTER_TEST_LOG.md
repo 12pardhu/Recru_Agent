@@ -28,7 +28,7 @@ No functional test execution is claimed by this document. The existing GitHub Ac
 
 | Test ID | Milestone | Test | Status | Severity | Finding |
 |---|---|---|---|---|---|
-| BASE-001 | M0 | API authentication enforcement | NEEDS FIX | Critical | Middleware currently assigns a public Pilot Recruiter identity instead of validating session cookies. |
+| BASE-001 | M0 | API authentication enforcement | PASS (development branch only) | Critical | Session enforcement restored and six API security tests pass on commit `5e14ae6107ed5c07e1b9ee7de7c4409e367cf227`; live Render still runs the old pilot branch. |
 | BASE-002 | M5 | Durable relational storage | NEEDS FIX | Critical | Application modules use local SQLite file. |
 | BASE-003 | M3 | Durable document storage | NEEDS FIX | Critical | Uploaded files are stored on local service filesystem. |
 | BASE-004 | M2 | All six sourcing channels | NEEDS FIX | High | Existing platform adapter supports LinkedIn, Dice, Indeed and Monster search links; no unified six-source connector system. |
@@ -45,13 +45,13 @@ Append rows; do not delete prior results.
 
 | Test ID | Milestone | Environment / commit | Actual result | Status | Severity | Root cause | Fix | Retest |
 |---|---|---|---|---|---|---|---|---|
-| — | — | — | No automated functional test run recorded yet | NOT RUN | — | — | — | — |
+| M0-CI-001 | M0 | Authentication regression suite + compile/import smoke | PASS | — | GitHub Actions run #36: 6 tests passed; 100 routes registered; commit `5e14ae6107ed5c07e1b9ee7de7c4409e367cf227`. | — |
 
 ## Defect register
 
 | Defect ID | Related test | Description | Severity | Owner | Fix commit | Retest status |
 |---|---|---|---|---|---|---|
-| DEF-001 | BASE-001 | Production API authentication is bypassed by public pilot middleware | Critical | Engineering | Pending | Not retested |
+| DEF-001 | BASE-001 | Production API authentication was bypassed by public pilot middleware | Critical | Engineering | `96330d2ae96c71ec98a4d0281f1c81babe2ddc2c` | PASS on isolated development branch; live pilot remains on vulnerable baseline until separately released |
 | DEF-002 | BASE-002 | SQLite/local filesystem cannot support intended durable multi-worker cloud deployment | Critical | Engineering | Pending | Not retested |
 | DEF-003 | BASE-003 | Uploaded originals require durable private object storage | Critical | Engineering | Pending | Not retested |
 
