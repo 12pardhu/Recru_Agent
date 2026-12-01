@@ -90,3 +90,10 @@ def test_alembic_initial_migration_runs_on_disposable_sqlite(tmp_path, monkeypat
     with sqlite3.connect(db_path) as conn:
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"app_users", "jobs", "candidates", "outbox_events", "legacy_import_rows"} <= tables
+
+
+def test_legacy_binary_snapshot_uses_base64_not_hex():
+    from scripts.import_sqlite_snapshot import json_value
+    import base64
+    encoded = json_value(b"resume")
+    assert encoded["__bytes_base64__"] == base64.b64encode(b"resume").decode("ascii")
