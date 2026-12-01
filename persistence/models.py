@@ -2,7 +2,8 @@
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.types import Uuid
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 def utcnow():
@@ -77,7 +78,7 @@ class Candidate(Base):
 
 class SourceObservation(Base):
     __tablename__ = "source_observations"
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True).with_variant(String(36), "sqlite"), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=lambda: str(uuid.uuid4()))
     candidate_id: Mapped[int | None] = mapped_column(ForeignKey("candidates.id", ondelete="SET NULL"), nullable=True, index=True)
     source_key: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     external_id: Mapped[str] = mapped_column(String(300), nullable=False, default="")
