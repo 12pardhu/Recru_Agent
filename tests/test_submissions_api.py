@@ -111,6 +111,19 @@ def test_canonical_submission_requires_specific_consent_and_human_approval(tmp_p
 
     from datetime import datetime, timedelta
     scheduled = (datetime.now() + timedelta(days=3)).replace(second=0, microsecond=0).isoformat()
+    withdrawn_again = client.post("/api/v1/submissions/consents", json={
+        "candidate_id": candidate_id, "job_id": job_id, "client_id": client_id,
+        "status": "withdrawn", "evidence_reference": "candidate-withdrew-before-interview"})
+    assert withdrawn_again.status_code == 200
+    blocked_interview = client.post("/api/v1/interviews", json={
+        "submission_id": submission_id, "round_number": 1, "scheduled_local": scheduled,
+        "timezone": "America/Chicago", "format": "Video",
+        "meeting_link": "https://meet.example.test/interview/blocked"})
+    assert blocked_interview.status_code == 409
+    renewed_again = client.post("/api/v1/submissions/consents", json={
+        "candidate_id": candidate_id, "job_id": job_id, "client_id": client_id,
+        "status": "granted", "evidence_reference": "candidate-renewed-before-interview"})
+    assert renewed_again.status_code == 200
     interview = client.post("/api/v1/interviews", json={
         "submission_id": submission_id, "round_number": 1, "round_name": "Technical",
         "scheduled_local": scheduled, "timezone": "America/Chicago",
