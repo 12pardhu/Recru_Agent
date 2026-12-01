@@ -46,3 +46,12 @@ def test_outbox_worker_retries_then_dead_letters_at_attempt_limit(tmp_path, monk
         assert failed.last_error=="simulated provider error"
         assert failed.attempts==1
     engine.dispose(); get_engine.cache_clear()
+
+
+def test_outbox_worker_rejects_unsafe_lease_durations():
+    import pytest
+    from workers.outbox import claim_batch
+    with pytest.raises(ValueError):
+        claim_batch(worker_id="worker", handlers={"test.noop": lambda event: None}, lease_seconds=0)
+    with pytest.raises(ValueError):
+        claim_batch(worker_id="worker", handlers={"test.noop": lambda event: None}, lease_seconds=3601)
